@@ -1481,13 +1481,17 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const styles = {
                 live: 'bg-inverse text-on-inverse border-inverse',
                 designed: 'bg-transparent text-ink border-ink',
+                prototyped: 'bg-transparent text-body-strong border-rule-strong',
                 building: 'bg-transparent text-muted border-rule',
+                next: 'bg-transparent text-faint border-rule border-dashed',
                 future: 'bg-transparent text-faint border-rule border-dashed'
             };
             const labels = {
                 live: 'Live',
                 designed: 'Designed',
+                prototyped: 'Prototyped',
                 building: 'In development',
+                next: 'Next',
                 future: 'Future'
             };
             return (
@@ -1882,7 +1886,14 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         //
         // preload="none" means the file costs nothing until someone asks for
         // it, which is what keeps a page of videos from being heavy.
-        const StudyVideo = ({ file, poster, label, ratio }) => {
+        // Three playback modes, one frame.
+        //   'ambient'  hover or click to play. The default, used by Ewave.
+        //   'auto'     starts itself, muted and looping. For a short loop that
+        //              is doing the job of a screenshot. Still pausable, and
+        //              it does not start under prefers-reduced-motion.
+        //   'controls' native controls. For a film long enough that someone
+        //              will want to scrub or stop it.
+        const StudyVideo = ({ file, poster, label, ratio, mode = 'ambient' }) => {
             const ref = useRef(null);
             const [playing, setPlaying] = useState(false);
             const [pinned, setPinned] = useState(false);
@@ -1926,15 +1937,56 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const toggle = () => {
                 const el = ref.current;
                 if (!el) return;
+                // An autoplaying loop is already running without being pinned,
+                // so going by `pinned` would restart it instead of stopping
+                // it. There, the element's own state is the honest answer.
+                if (mode === 'auto') {
+                    if (el.paused) { play(); setPinned(true); }
+                    else { el.pause(); setPinned(false); }
+                    return;
+                }
                 if (pinned) { el.pause(); setPinned(false); }
                 else { play(); setPinned(true); }
             };
 
-            const onEnter = () => { if (canHover && !reduced() && !pinned) play(); };
+            // Hover preview belongs to ambient only. In auto mode the loop is
+            // already playing, and pausing it when the pointer leaves would
+            // stop the thing the reader came to look at.
+            const onEnter = () => {
+                if (mode !== 'ambient') return;
+                if (canHover && !reduced() && !pinned) play();
+            };
             const onLeave = () => {
+                if (mode !== 'ambient') return;
                 const el = ref.current;
                 if (canHover && !pinned && el) el.pause();
             };
+
+            // A film with its own controls is not a hover affordance: it is a
+            // player. No wrapping button, so the native controls stay
+            // reachable by keyboard and nothing intercepts the clicks.
+            if (mode === 'controls' && !failed) {
+                return (
+                    <div
+                        className="w-full overflow-hidden bg-sunk border border-rule"
+                        style={{ aspectRatio: ratio }}
+                    >
+                        <video
+                            ref={ref}
+                            controls
+                            playsInline
+                            preload="metadata"
+                            poster={`${poster}.jpg`}
+                            aria-label={label}
+                            onError={() => setFailed(true)}
+                            className="w-full h-full object-cover"
+                        >
+                            <source src={`${file}.webm`} type="video/webm" />
+                            <source src={`${file}.mp4`} type="video/mp4" />
+                        </video>
+                    </div>
+                );
+            }
 
             if (failed) {
                 return (
@@ -1968,13 +2020,15 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         muted
                         loop
                         playsInline
-                        preload="none"
+                        autoPlay={mode === 'auto' && !reduced()}
+                        preload={mode === 'auto' ? 'auto' : 'none'}
                         poster={`${poster}.jpg`}
                         onPlay={() => setPlaying(true)}
                         onPause={() => setPlaying(false)}
                         onError={() => setFailed(true)}
                         className="w-full h-full object-cover"
                     >
+                        <source src={`${file}.webm`} type="video/webm" />
                         <source src={`${file}.mp4`} type="video/mp4" />
                     </video>
 
@@ -2146,7 +2200,15 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         //
         // `caption` is copy, not alt text: it carries the argument in the short
         // versions, so it renders whether or not the media exists yet.
-        const makeStudyMedia = (manifest) => ({ name, index, eager = false, caption, className = '' }) => {
+        // `prefix` names the caption series. Ewave and MindWell count images;
+        // Aurevia counts Figma frames, so its captions read "Frame 07: …".
+        // `title` overrides the manifest name for this one use. The same frame
+        // is sometimes named differently in the short and full versions, and
+        // each page should caption it the way its own copy does.
+        // `prefix` can also be overridden per use: Aurevia counts its stills
+        // as frames and its two films as a separate series, the way the copy
+        // numbers them.
+        const makeStudyMedia = (manifest, defaultPrefix = 'Image') => ({ name, index, eager = false, caption, title, prefix, className = '' }) => {
             const shot = manifest[name];
             const [failed, setFailed] = useState(false);
             if (!shot) return null;
@@ -2161,7 +2223,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             // The affordance belongs with the label rather than as extra chrome
             // stacked around the frame.
             const hint = hasMedia && kind === 'compare' ? ' · Drag to compare' : '';
-            const label = `Image ${String(index).padStart(2, '0')}: ${shot.title}${hint}`;
+            const label = `${prefix || defaultPrefix} ${String(index).padStart(2, '0')}: ${title || shot.title}${hint}`;
 
             return (
                 <Reveal>
@@ -2192,6 +2254,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                 poster={shot.poster || shot.file + '-poster'}
                                 label={shot.title}
                                 ratio={shot.ratio}
+                                mode={shot.mode}
                             />
                         ) : (
                             <div
@@ -4615,7 +4678,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             if (parts.length === 0) return { name: 'home' };
             if (parts[0] === 'about') return { name: 'about' };
             if (parts[0] === 'resume') return { name: 'resume' };
-            if (parts[0] === 'sidequest') return { name: 'sidequest' };
             if (parts[0] === 'work' && parts[1]) {
                 return {
                     name: 'work',
@@ -4630,7 +4692,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             if (!route) return '/';
             if (route.name === 'about') return '/about';
             if (route.name === 'resume') return '/resume';
-            if (route.name === 'sidequest') return '/sidequest';
             if (route.name === 'work') {
                 return `/work/${route.slug}${route.variant === 'full' ? '/full' : ''}`;
             }
@@ -4640,6 +4701,10 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         const sameRoute = (a, b) => routeToPath(a) === routeToPath(b);
 
         const SITE_ORIGIN = 'https://praiseakindedesign.vercel.app';
+
+        // Per-page share image. Only pages that have their own cover set
+        // this; everything else falls back to the site cover in index.html.
+        const AUREVIA_OG = SITE_ORIGIN + '/assets/work/aurevia/cs-01-hero.jpg';
 
         // Contact.
         //
@@ -4667,12 +4732,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     description: 'Praise, Unfiltered. Designer, builder, teacher, and perpetually curious. The people, teaching, curiosity and life behind the work.'
                 };
             }
-            if (route.name === 'sidequest') {
-                return {
-                    title: 'SideQuest - Praise Akinde',
-                    description: 'Things I build outside client work. Side projects, experiments and vibecoded builds, with what each one taught me.'
-                };
-            }
             if (route.name === 'resume') {
                 return {
                     title: 'Resume - Praise Akinde',
@@ -4689,6 +4748,19 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         : {
                             title: 'Ewave - Praise Akinde',
                             description: 'Sole Product Designer. I rebuilt a stablecoin product from the ground up and shipped it to real users. 1,000+ transactions, 200+ users, $100K+ processed.'
+                        };
+                }
+                if (route.slug === 'aurevia') {
+                    return route.variant === 'full'
+                        ? {
+                            title: 'Aurevia, full case study - Praise Akinde',
+                            description: 'The reasoning behind each decision: why the dashboard is a list, how an alert becomes a defensible recommendation, and why French came first.',
+                            image: AUREVIA_OG
+                        }
+                        : {
+                            title: 'Aurevia - Praise Akinde',
+                            description: 'An adviser workspace for French wealth managers. Self-initiated, designed in French and English, from the brand to a bilingual prototype.',
+                            image: AUREVIA_OG
                         };
                 }
                 if (route.slug === 'mindwell') {
@@ -4731,6 +4803,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             set('meta-tw-title', 'content', meta.title);
             set('meta-tw-description', 'content', meta.description);
             set('meta-canonical', 'href', url);
+
+            // og:image only moves for routes that declare one. Note that a
+            // social crawler never runs this: it reads the static tag in
+            // index.html. This keeps the tag honest for anything that does
+            // execute JavaScript.
+            if (meta.image) set('meta-og-image', 'content', meta.image);
         };
 
         // Which mapped section is currently at the top of the viewport.
@@ -4755,214 +4833,1279 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         };
 
         // ============================================================
-        // SIDEQUEST
+        // AUREVIA — one case study, two lengths
+        // /work/aurevia       short, image-led
+        // /work/aurevia/full  the reasoning behind each decision
         //
-        // A running log of things built outside client work. Add an entry by
-        // putting an object at the TOP of SIDE_QUESTS: the list renders in
-        // array order, newest first, and groups itself by year.
+        // Same components as Ewave throughout. Nothing here is a new layout
+        // pattern; the only additions anywhere were two status tags
+        // (Prototyped, Next) and a caption prefix, both on shared parts.
         //
-        //   {
-        //       title:  'What it is called',
-        //       year:   '2026',
-        //       status: 'live' | 'building' | 'shelved' | 'experiment',
-        //       what:   'One sentence. What it does, or what it answered.',
-        //       stack:  ['React', 'Supabase'],
-        //       href:   'https://…',      // optional, omit if nothing to link
-        //       note:   'Optional second line, for why it exists.'
-        //   }
-        //
-        // Nothing else needs touching. The page handles an empty list, a
-        // single entry and a long back catalogue.
+        // Images are the Figma frames from page "15 — Aurevia · Case study
+        // assets", named by frame. Each `file` already points at where the
+        // export will live, so dropping the WebP files into
+        // assets/work/aurevia/ makes them appear with no code change: until
+        // then the media component's onError falls back to the labelled slot.
         // ============================================================
 
-        const SIDE_QUESTS = [
-            {
-                title: 'This portfolio',
-                year: '2026',
-                status: 'live',
-                what: 'A React site with real URLs, a token-based theme and no framework, built and deployed as plain static files.',
-                stack: ['React', 'esbuild', 'Tailwind', 'Vercel'],
-                href: 'https://praiseakindedesign.vercel.app',
-                note: 'Started life as a single HTML file that compiled itself in the browser on every visit. Moving it to a build step cut time-to-content by roughly a third.'
+        const AUREVIA = {
+            standfirst: 'Solo product designer. I designed a workspace that tells French wealth advisers what to look at first, from the brand to a bilingual prototype.',
+            role: 'Solo Product Designer',
+            period: '2026',
+            client: 'Self-initiated, fictional',
+            market: 'France',
+            shortMeta: 'Solo product designer · 2026 · Self-initiated case study',
+            disciplines: 'Product strategy · UX/UI · Brand identity · Design system · Bilingual prototype',
+
+            links: {
+                prototype: 'https://www.figma.com/proto/xpu1qW81vMXcljxoIpwB3q/Aurevia?node-id=234-7593&p=f&viewport=116%2C90%2C0.05&t=9S64bG93sYDPp0tA-1&scaling=scale-down&content-scaling=fixed&starting-point-node-id=234%3A6591&page-id=88%3A2',
+                walkthrough: 'https://youtu.be/QlIt53t2FRA'
+            },
+
+            headline: [
+                { val: '7', label: 'Screens in one flow' },
+                { val: '2', label: 'Languages, every screen' },
+                { val: '1', label: 'Household, every number adds up' }
+            ],
+
+            metrics: [
+                { val: '7', label: 'Screens in one flow' },
+                { val: '2', label: 'Languages, every screen' },
+                { val: '1', label: 'Household, every number adds up' },
+                { val: '100–150', label: 'Households per adviser' }
+            ],
+
+            status: {
+                designed: ['Brand identity', 'Design system', '7 screens in French and English'],
+                prototyped: ['Clickable flow in both languages'],
+                next: ['Test with practising CGPs', 'Meeting mode on tablet', 'Client-facing summary']
+            },
+
+            // The Martins' net worth, the way a CGP would say it out loud.
+            enveloppes: [
+                { enveloppe: 'Assurance vie', held: 'Generali', value: '612 000 €' },
+                { enveloppe: 'Résidence principale', held: 'Bordeaux, manual value', value: '400 000 €' },
+                { enveloppe: 'PEA', held: 'Boursorama', value: '210 000 €' },
+                { enveloppe: 'Liquidités et épargne', held: 'Crédit Agricole', value: '135 000 €' },
+                { enveloppe: 'PER', held: 'Swiss Life', value: '95 000 €' },
+                { enveloppe: 'Crédit immobilier', held: 'Crédit Agricole, until 2038', value: '−168 000 €' }
+            ],
+
+            arbitrages: [
+                { n: '1', from: 'UC actions', to: 'UC obligataires', amount: '84 000 €' },
+                { n: '2', from: 'Fonds euros', to: 'UC obligataires', amount: '32 000 €' },
+                { n: 'Total', from: '', to: '', amount: '116 000 €, 0 € fees, 0 € tax', total: true }
+            ],
+
+            images: {
+                hero: {
+                    file: '/assets/work/aurevia/cs-01-hero', ratio: '4 / 3',
+                    title: 'Hero — Tableau de bord (FR)',
+                    alt: 'The Aurevia tableau de bord in French: a ranked list of households needing attention, with assets under advice, household count, meetings this week and open alerts above it.'
+                },
+                dashboardFull: {
+                    file: '/assets/work/aurevia/cs-02-tableau-de-bord', ratio: '4 / 3',
+                    title: 'Tableau de bord, full width',
+                    alt: 'The full tableau de bord: « À traiter en priorité » ranking households by what needs attention today, four summary numbers above and overnight changes beside it.'
+                },
+                priorityList: {
+                    file: '/assets/work/aurevia/cs-03-priority-list', ratio: '4 / 3',
+                    title: 'Priority list — status tags close-up',
+                    alt: 'Close-up of the priority list rows, each showing the reason it ranked, the next step with a meeting date, and a status tag.'
+                },
+                household: {
+                    file: '/assets/work/aurevia/cs-04-synthese-du-foyer', ratio: '4 / 3',
+                    title: 'Synthèse du foyer',
+                    alt: 'The Martin household overview broken down by enveloppe: assurance vie, résidence principale, PEA, liquidités, PER and the mortgage, with the family goals beside it.'
+                },
+                analysis: {
+                    file: '/assets/work/aurevia/cs-05-analyse', ratio: '4 / 3',
+                    title: 'Analyse — « En clair » + allocation vs cible',
+                    alt: 'The analysis screen opening with a plain-language « En clair » sentence, then allocation against target with a tolerance band, performance net of fees and volatility.'
+                },
+                alerts: {
+                    file: '/assets/work/aurevia/cs-06-alertes', ratio: '4 / 3',
+                    title: 'Alertes — alert detail',
+                    alt: 'An alert showing what was observed, why it matters, the suggested action and the rule that raised it, with buttons to create a recommendation, pause or dismiss.'
+                },
+                recommendation: {
+                    file: '/assets/work/aurevia/cs-07-preconisation', ratio: '4 / 3',
+                    title: 'Préconisation — arbitrages + contrôle d’adéquation',
+                    alt: 'The recommendation screen in a device mockup: two fund switches inside the Generali assurance vie contract with the suitability check running beside them.'
+                },
+                recommendationDetail: {
+                    file: '/assets/work/aurevia/cs-07b-arbitrages', ratio: '4 / 3',
+                    title: 'Préconisation — arbitrages + avant/après',
+                    alt: 'The two arbitrages listed with amounts, and a before and after bar showing equities moving from 54 percent to 46 percent against the 45 percent target.'
+                },
+                suitability: {
+                    file: '/assets/work/aurevia/cs-08-controle-adequation', ratio: '4 / 3',
+                    title: 'Contrôle d’adéquation, close-up',
+                    alt: 'The suitability check passing four of five criteria, with the fifth flagged in amber, and a drafted client justification marked to be reread before sending.'
+                },
+                meetingFile: {
+                    file: '/assets/work/aurevia/cs-09-dossier-de-rdv', ratio: '4 / 3',
+                    title: 'Dossier de RDV — ordre du jour + décisions',
+                    alt: 'The meeting file for Thursday 8 October: a five-subject agenda timed at 55 of 60 minutes, each tagged with where it came from, and the decisions to record as checkboxes.'
+                },
+                clientSummary: {
+                    file: '/assets/work/aurevia/cs-10-synthese-client', ratio: '4 / 3',
+                    title: 'Synthèse client + avant le RDV',
+                    alt: 'The client summary in plain French with no jargon, and three things to check before the meeting: a manual property value, a tax notice and a university choice.'
+                },
+                bilingual: {
+                    file: '/assets/work/aurevia/cs-11-en-fr', ratio: '4 / 3',
+                    title: 'EN/FR — Dashboard and Tableau de bord side by side',
+                    alt: 'The same dashboard in English and French side by side, showing the longer French strings and the localised number and date formats.'
+                },
+                beforeAfter: {
+                    file: '/assets/work/aurevia/cs-12-before-after', ratio: '4 / 3',
+                    title: 'Before / after — first build vs final dashboard',
+                    alt: 'The first build with green everywhere and a shadow under every card, next to the final dashboard: flat cards, hairline borders and emphasis carried by ink.'
+                },
+                // CS-13 and CS-14 are tall boards. They keep the content width
+                // and run to their natural height, so nothing is cropped.
+                brand: {
+                    file: '/assets/work/aurevia/cs-13-brand-identity', ratio: '800 / 1999',
+                    title: 'Brand identity',
+                    alt: 'The Aurevia brand identity board: logotype, colour, the Geist type scale and how the identity behaves across the product.'
+                },
+                // The 18 second loop. It replaces the dashboard still in
+                // both versions, so it opens on CS-02 and starts itself.
+                dashboardFilm: {
+                    kind: 'video', mode: 'auto',
+                    file: '/assets/work/aurevia/video/v-01-dashboard',
+                    poster: '/assets/work/aurevia/cs-02-tableau-de-bord',
+                    ratio: '350 / 311', title: 'Dashboard film · 18s loop'
+                },
+                // 42 seconds is long enough that a reader will want to
+                // scrub or stop it, so this one carries real controls.
+                productFilm: {
+                    kind: 'video', mode: 'controls',
+                    file: '/assets/work/aurevia/video/v-02-product-film',
+                    poster: '/assets/work/aurevia/cs-01-hero',
+                    ratio: '1 / 1', title: 'Product film · 42s'
+                },
+                portefeuille: {
+                    file: '/assets/work/aurevia/cs-15-portefeuille', ratio: '4 / 3',
+                    title: 'Portefeuille',
+                    alt: 'The portfolio screen on desktop, showing holdings by enveloppe with the four of four sources synced indicator.'
+                },
+                system: {
+                    file: '/assets/work/aurevia/cs-14-design-system', ratio: '450 / 829',
+                    title: 'Design system',
+                    alt: 'The Aurevia design system board: colour and spacing variables, components, status language and the Phosphor icon set, in both languages.'
+                }
             }
-        ];
-
-        const QUEST_STATUS = {
-            live: { label: 'Live', className: 'bg-inverse text-on-inverse border-inverse' },
-            building: { label: 'Building', className: 'bg-transparent text-ink border-ink' },
-            experiment: { label: 'Experiment', className: 'bg-transparent text-muted border-rule border-dashed' },
-            shelved: { label: 'Shelved', className: 'bg-transparent text-faint border-rule' }
         };
 
-        const QuestStatus = ({ kind }) => {
-            const state = QUEST_STATUS[kind] || QUEST_STATUS.experiment;
-            return (
-                <span className={`shrink-0 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] ${state.className}`}>
-                    {state.label}
-                </span>
-            );
-        };
+        const AureviaImage = makeStudyMedia(AUREVIA.images, 'Frame');
 
-        const QuestEntry = ({ quest, index }) => {
-            const heading = (
-                <span className="text-2xl md:text-4xl font-bold tracking-tighter text-ink">
-                    {quest.title}
-                </span>
-            );
+        const AureviaStatusRow = ({ items, kind }) => (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <StudyStatus kind={kind} />
+                <span className="text-base md:text-lg text-body-strong">{items.join(' · ')}</span>
+            </div>
+        );
 
-            return (
-                <Reveal delay={Math.min(index * 60, 180)}>
-                    <article className="border-t border-rule py-8 md:py-10 grid grid-cols-1 md:grid-cols-[6rem_1fr] gap-3 md:gap-10">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-muted md:pt-3 tabular-nums">
-                            {quest.year}
-                        </span>
+        // The two data tables, in the plain table style the MindWell results
+        // use: hairlines, no fills, totals carried by weight.
+        const AureviaEnveloppeTable = () => (
+            <Reveal>
+                <table className="w-full border-collapse text-left">
+                    <thead>
+                        <tr className="border-b border-ink">
+                            <th className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">Enveloppe</th>
+                            <th className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">Held with</th>
+                            <th className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3 text-right">Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {AUREVIA.enveloppes.map((row) => (
+                            <tr key={row.enveloppe} className="border-b border-rule">
+                                <td className="py-4 pr-6 text-base md:text-lg text-ink">{row.enveloppe}</td>
+                                <td className="py-4 pr-6 text-base text-body">{row.held}</td>
+                                <td className="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">{row.value}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </Reveal>
+        );
 
-                        <div className="min-w-0">
-                            <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
-                                {quest.href ? (
-                                    <a
-                                        href={quest.href}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="group inline-flex items-start gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                    >
-                                        <span className="group-hover:text-body transition-colors">{heading}</span>
-                                        <ArrowUpRight size={20} className="mt-2 text-faint group-hover:text-ink transition-colors" />
-                                    </a>
-                                ) : heading}
-                                <QuestStatus kind={quest.status} />
-                            </div>
+        const AureviaArbitrageTable = () => (
+            <Reveal>
+                <table className="w-full border-collapse text-left">
+                    <thead>
+                        <tr className="border-b border-ink">
+                            <th className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">Arbitrage</th>
+                            <th className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">From</th>
+                            <th className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">To</th>
+                            <th className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3 text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {AUREVIA.arbitrages.map((row) => (
+                            <tr key={row.n} className="border-b border-rule">
+                                <td className={`py-4 pr-6 text-base md:text-lg ${row.total ? 'text-ink font-bold' : 'text-ink'}`}>{row.n}</td>
+                                <td className="py-4 pr-6 text-base text-body">{row.from}</td>
+                                <td className="py-4 pr-6 text-base text-body">{row.to}</td>
+                                <td className={`py-4 text-right tabular-nums text-base md:text-lg ${row.total ? 'text-ink font-bold' : 'text-body-strong'}`}>{row.amount}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </Reveal>
+        );
 
-                            <p className="text-base md:text-lg text-body leading-relaxed max-w-2xl">
-                                {quest.what}
-                            </p>
-
-                            {quest.note && (
-                                <p className="mt-4 text-base text-muted leading-relaxed max-w-2xl">
-                                    {quest.note}
+        // ---------------------------------------------------------------
+        // SHORT — the landing state. Complete on its own, image-led.
+        // ---------------------------------------------------------------
+        const AureviaShort = ({ onReadFull, fullHref }) => (
+            <div>
+                <header className="px-6 md:px-12 py-16 md:py-24">
+                    <div className="max-w-5xl mx-auto">
+                        <div className="max-w-3xl">
+                            <Masked>
+                                <h1 className="text-6xl md:text-7xl lg:text-8xl font-bold tracking-tighter mb-8 text-ink leading-[0.9]">
+                                    Aurevia
+                                </h1>
+                            </Masked>
+                            <Reveal delay={100}>
+                                <p className="text-xl md:text-2xl text-body leading-relaxed">
+                                    {AUREVIA.standfirst}
                                 </p>
-                            )}
-
-                            {quest.stack && quest.stack.length > 0 && (
-                                <ul className="mt-6 flex flex-wrap gap-2 list-none p-0 m-0">
-                                    {quest.stack.map((item) => (
-                                        <li
-                                            key={item}
-                                            className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted"
-                                        >
-                                            {item}
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
+                            </Reveal>
                         </div>
-                    </article>
-                </Reveal>
-            );
-        };
 
-        const SideQuestPage = ({ onBack }) => {
-            const quests = SIDE_QUESTS;
-            const liveCount = quests.filter((q) => q.status === 'live').length;
+                        <Reveal delay={150}>
+                            <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                                {AUREVIA.shortMeta}
+                            </p>
+                            <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.18em] text-muted leading-loose max-w-3xl">
+                                {AUREVIA.disciplines}
+                            </p>
+                        </Reveal>
+                    </div>
+                </header>
 
-            return (
-                <div className="min-h-screen bg-ground">
-                    <header className="px-8 md:px-12 lg:px-20 pt-8 md:pt-10 lg:pt-12 pb-16 md:pb-20">
+                <div className="px-6 md:px-12 mb-16 md:mb-24">
+                    <div className="max-w-5xl mx-auto">
+                        <AureviaImage name="hero" index={1} eager />
+                    </div>
+                </div>
+
+                <section className="px-6 md:px-12 pb-16 md:pb-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <StudyMetrics items={AUREVIA.headline} />
+                        <Reveal>
+                            <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
+                                One adviser, one household, one Thursday meeting.
+                            </p>
+                        </Reveal>
+                    </div>
+                </section>
+
+                <section className="px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="·" title="What I did" className="mb-10" />
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    A French wealth adviser prepares a client meeting from an insurer portal, a bank platform, a
+                                    spreadsheet and handwritten notes. I designed the one place that brings it together and says
+                                    what matters first.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    Self-initiated and fictional. Everything is designed and prototyped in French and English.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- Start with what needs attention --- */}
+                <section data-section="attention" className="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <Reveal>
+                            <div className="flex flex-wrap items-baseline justify-between gap-4 border-t border-ink pt-6 mb-8">
+                                <h2 className="text-3xl md:text-5xl font-bold tracking-tighter text-ink">
+                                    Start with what needs attention
+                                </h2>
+                                <StudyStatus kind="designed" />
+                            </div>
+                        </Reveal>
+
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    Claire opens her tableau de bord on Monday. Instead of widgets, she gets a ranked list: five
+                                    households, each with one status and one next step.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    Drift, idle cash, a tax deadline, a broken data feed, an overdue review. The list is the
+                                    dashboard.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="dashboardFilm" index={1} prefix="Film" title="Dashboard film · 18s loop" />
+                        </div>
+
+                        <div className="max-w-3xl mt-14">
+                            <Reveal>
+                                <StudyP>
+                                    <strong className="text-ink font-semibold">The household, by enveloppe.</strong> Assurance vie,
+                                    PEA, PER, livrets, property and the mortgage, the way French advisers already think.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="household" index={2} title="Synthèse du foyer" />
+                        </div>
+
+                        <div className="max-w-3xl mt-14">
+                            <Reveal>
+                                <StudyP>
+                                    <strong className="text-ink font-semibold">The analysis, in one sentence.</strong> « En clair »
+                                    says it before any chart does: equities sit 9 points above target.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="analysis" index={3} title="Analyse" />
+                        </div>
+
+                        <div className="max-w-3xl mt-14">
+                            <Reveal>
+                                <StudyP>
+                                    <strong className="text-ink font-semibold">Alerts that explain themselves.</strong> What changed,
+                                    why it matters, what to do, and the rule that raised it.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="alerts" index={4} title="Alertes" />
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- From alert to recommendation --- */}
+                <section data-section="recommendation" className="study-anchor px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <Reveal>
+                            <div className="flex flex-wrap items-baseline justify-between gap-4 border-t border-ink pt-6 mb-8">
+                                <h2 className="text-3xl md:text-5xl font-bold tracking-tighter text-ink">
+                                    From alert to recommendation
+                                </h2>
+                                <StudyStatus kind="prototyped" />
+                            </div>
+                        </Reveal>
+
+                        <div className="max-w-3xl">
+                            <Reveal>
+                                <StudyP>
+                                    One click turns the alert into a préconisation: a 116 000 € fund switch inside the assurance vie
+                                    contract, no fees, no tax. The suitability check runs beside it, not after it.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="recommendation" index={5} title="Préconisation — arbitrages + contrôle d’adéquation" />
+                        </div>
+
+                        <div className="max-w-3xl mt-14">
+                            <Reveal>
+                                <StudyP>
+                                    By Thursday the dossier de RDV is ready: a 55-minute agenda, the decisions to record, and a
+                                    summary Marc and Sophie can actually read.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="meetingFile" index={6} title="Dossier de RDV" />
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- Built for France --- */}
+                <section data-section="french" className="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <Reveal>
+                            <h2 className="text-3xl md:text-5xl font-bold tracking-tighter text-ink border-t border-ink pt-6 mb-8">
+                                Built for France, not translated
+                            </h2>
+                        </Reveal>
+
+                        <div className="max-w-3xl">
+                            <Reveal>
+                                <StudyP>
+                                    French formats throughout (1 284 000 €, 6,1 %, « mar. 6 oct. 2026 ») and an EN/FR switch on every
+                                    screen. French came first; English is the second language, not the other way round.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="bilingual" index={7} />
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- Where the decision stays --- */}
+                <section data-section="tradeoff" className="study-anchor px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <Reveal>
+                            <h2 className="text-3xl md:text-5xl font-bold tracking-tighter text-ink border-t border-ink pt-6 mb-8">
+                                Where I left the decision with the adviser
+                            </h2>
+                        </Reveal>
+
+                        <div className="max-w-3xl">
+                            <Reveal>
+                                <StudyP>
+                                    The suitability check passes 4 of 5 and flags the fifth: Sophie has to accept a lower expected
+                                    return. Aurevia does not resolve that. It puts it on the meeting agenda.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12 max-w-4xl border-t border-ink pt-10">
+                            <StudyStatement>
+                                Show the adviser everything they need to decide,{' '}
+                                <span className="text-faint">and decide nothing for them.</span>
+                            </StudyStatement>
+                        </div>
+
+                        <div className="mt-14 space-y-4">
+                            <Reveal><AureviaStatusRow kind="designed" items={AUREVIA.status.designed} /></Reveal>
+                            <Reveal delay={80}><AureviaStatusRow kind="prototyped" items={AUREVIA.status.prototyped} /></Reveal>
+                            <Reveal delay={160}><AureviaStatusRow kind="next" items={AUREVIA.status.next} /></Reveal>
+                        </div>
+
+                        <Reveal>
+                            <div className="mt-12 flex flex-col sm:flex-row gap-6">
+                                <StudyLink href={AUREVIA.links.prototype} label="View the prototype" />
+                                <StudyLink href={AUREVIA.links.walkthrough} label="Watch the walkthrough" />
+                            </div>
+                        </Reveal>
+                    </div>
+                </section>
+
+                {/* Keep reading */}
+                <section className="px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
                         <a
-                            href="/"
+                            href={fullHref}
                             onClick={(event) => {
                                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
                                 event.preventDefault();
-                                onBack();
+                                onReadFull();
                             }}
-                            className="group inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted mb-10 md:mb-14 hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
+                            className="group block border-t border-ink pt-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
                         >
-                            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-                            Back to Home
-                        </a>
-
-                        <div className="flex items-baseline justify-between gap-6 border-t border-ink pt-4 mb-10 md:mb-16">
-                            <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink">SideQuest</span>
-                            <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted">
-                                Built on the side
+                            <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">
+                                // Keep reading
                             </span>
-                        </div>
+                            <div className="flex items-start justify-between gap-8">
+                                <div className="max-w-2xl">
+                                    <h2 className="text-3xl md:text-5xl font-bold tracking-tighter text-ink mb-4 group-hover:text-body transition-colors">
+                                        Read the full case study
+                                    </h2>
+                                    <p className="text-lg text-body leading-relaxed">
+                                        The reasoning behind each decision, what changed between versions, and how the system holds
+                                        together.
+                                    </p>
+                                </div>
+                                <div className="w-12 h-12 shrink-0 border border-rule flex items-center justify-center group-hover:bg-inverse group-hover:text-on-inverse transition-colors">
+                                    <ArrowRight size={20} />
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </section>
+            </div>
+        );
 
+        // ---------------------------------------------------------------
+        // FULL — the reasoning behind each decision.
+        // ---------------------------------------------------------------
+        const AureviaFull = ({ onReadShort, shortHref }) => (
+            <div>
+                <header className="px-6 md:px-12 py-16 md:py-24">
+                    <div className="max-w-5xl mx-auto">
                         <div className="max-w-3xl">
                             <Masked>
-                                <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter leading-[1.02] text-ink">
-                                    SideQuest
+                                <h1 className="text-6xl md:text-7xl lg:text-8xl font-bold tracking-tighter mb-8 text-ink leading-[0.9]">
+                                    Aurevia
                                 </h1>
                             </Masked>
-
                             <Reveal delay={100}>
-                                <p className="mt-8 text-xl md:text-2xl text-body leading-relaxed">
-                                    Things I build outside client work. Some shipped, some are half-finished, some
-                                    existed only to answer a question. All of them taught me something I could not
-                                    have read.
-                                </p>
+                                <p className="text-xl md:text-2xl text-body leading-relaxed">{AUREVIA.standfirst}</p>
                             </Reveal>
                         </div>
 
-                        {quests.length > 0 && (
-                            <Reveal delay={150}>
-                                <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.18em] text-muted">
-                                    {quests.length} {quests.length === 1 ? 'entry' : 'entries'}
-                                    {liveCount > 0 && ` · ${liveCount} live`}
-                                </p>
-                            </Reveal>
-                        )}
-                    </header>
-
-                    <section className="px-8 md:px-12 lg:px-20 pb-20 md:pb-28">
-                        <div className="max-w-5xl">
-                            {quests.length === 0 ? (
-                                <Reveal>
-                                    <div className="border-t border-ink pt-10">
-                                        <p className="text-2xl md:text-3xl font-bold tracking-tighter text-ink max-w-xl">
-                                            Nothing logged yet.
-                                        </p>
-                                        <p className="mt-4 text-base text-muted leading-relaxed max-w-xl">
-                                            The first entries land here as they get built.
-                                        </p>
+                        <div className="mt-16 border-t border-b border-rule py-8">
+                            <Reveal delay={100}>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
+                                    <div>
+                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Role</span>
+                                        <span className="font-medium text-sm md:text-base">{AUREVIA.role}</span>
                                     </div>
-                                </Reveal>
-                            ) : (
-                                quests.map((quest, index) => (
-                                    <QuestEntry key={quest.title} quest={quest} index={index} />
-                                ))
-                            )}
+                                    <div>
+                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Period</span>
+                                        <span className="font-medium text-sm md:text-base">{AUREVIA.period}</span>
+                                    </div>
+                                    <div>
+                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Client</span>
+                                        <span className="font-medium text-sm md:text-base">{AUREVIA.client}</span>
+                                    </div>
+                                    <div>
+                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Market</span>
+                                        <span className="font-medium text-sm md:text-base">{AUREVIA.market}</span>
+                                    </div>
+                                </div>
+                            </Reveal>
                         </div>
-                    </section>
 
-                    <div data-surface="inverse" className="p-8 md:p-12 lg:p-20 bg-panel text-ink">
-                        <div className="max-w-4xl">
-                            <span className="font-mono text-xs text-muted uppercase tracking-widest mb-6 block">// Still building</span>
-                            <h2 className="text-3xl md:text-5xl font-bold tracking-tighter leading-tight mb-10">
-                                Got something you want built <span className="text-faint">rather than talked about?</span>
-                            </h2>
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-6 sm:gap-10">
-                                <a
-                                    href={`mailto:${CONTACT_EMAIL}`}
-                                    className="text-xl md:text-2xl font-bold hover:text-body transition-colors inline-flex items-center gap-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                >
-                                    {CONTACT_EMAIL} <ArrowUpRight size={20} />
-                                </a>
-                                <a
-                                    href="/"
-                                    onClick={(event) => {
-                                        if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
-                                        event.preventDefault();
-                                        onBack();
-                                    }}
-                                    className="group font-mono text-xs uppercase tracking-widest text-faint hover:text-ink transition-colors inline-flex items-center gap-2 self-start focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
-                                >
-                                    <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-                                    Back to Home
-                                </a>
+                        <Reveal delay={150}>
+                            <p className="mt-8 font-mono text-[11px] uppercase tracking-[0.18em] text-muted leading-loose max-w-3xl">
+                                {AUREVIA.disciplines}
+                            </p>
+                        </Reveal>
+
+                        <StudyMetrics items={AUREVIA.metrics} className="mt-12" />
+
+                        <Reveal delay={100}>
+                            <div className="mt-14 border-t border-ink pt-8 max-w-3xl">
+                                <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">// The short version</span>
+                                <p className="text-xl md:text-2xl text-ink leading-relaxed">
+                                    French wealth advisers already have tools that collect their clients’ data. What they don’t have
+                                    is a tool that tells them where to look. I designed Aurevia to do that, for one adviser preparing
+                                    one Thursday meeting, in French first and English second. It is self-initiated and fictional, and
+                                    every screen exists in both languages.
+                                </p>
                             </div>
+                        </Reveal>
+                    </div>
+                </header>
+
+                <div className="px-6 md:px-12 mb-16 md:mb-24">
+                    <div className="max-w-5xl mx-auto">
+                        <AureviaImage name="hero" index={1} eager />
+                    </div>
+                </div>
+
+                <section className="px-6 md:px-12 pb-16 md:pb-24 border-b border-rule">
+                    <div className="max-w-3xl mx-auto">
+                        <Reveal>
+                            <div className="border border-rule bg-surface p-6 md:p-8">
+                                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted block mb-3">On status</span>
+                                <p className="text-base md:text-lg text-body-strong leading-relaxed">
+                                    This covers work at three stages. Everything is labelled{' '}
+                                    <strong className="text-ink font-semibold">Designed</strong>,{' '}
+                                    <strong className="text-ink font-semibold">Prototyped</strong>,{' '}
+                                    <strong className="text-ink font-semibold">Next</strong>.
+                                </p>
+                            </div>
+                        </Reveal>
+                    </div>
+                </section>
+
+                {/* The product film, where the copy places it: straight
+                    after the status note and before section 01. */}
+                <div className="px-6 md:px-12 pb-16 md:pb-24">
+                    <div className="max-w-5xl mx-auto">
+                        <AureviaImage name="productFilm" index={2} prefix="Film" />
+                    </div>
+                </div>
+
+                {/* --- 01 The problem --- */}
+                <section className="px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="01" title="The problem I was designing for" className="mb-12" />
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    In France, independent wealth advisers are called CGPs, conseillers en gestion de patrimoine. Most
+                                    follow 100 to 150 households. They are legally bound by a devoir de conseil: every recommendation
+                                    has to suit the client, and they have to be able to show why.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    Their data does not live in one place. Insurers run their own portals. Banks run broker platforms.
+                                    What doesn’t fit goes into a spreadsheet, and what doesn’t fit there goes into a notebook.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={160}>
+                                <StudyP>
+                                    I studied the tools French advisers use, Harvest, O2S, Wealthcome and others. They solve
+                                    aggregation well. Accounts sync, positions update, totals add up. But the adviser still interprets
+                                    all of it alone, household by household, the night before the meeting.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={240}>
+                                <StudyP>
+                                    That was desk research, not interviews with advisers, and I won’t present it as more. It was enough
+                                    to see the gap.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-14 max-w-4xl border-t border-ink pt-10">
+                            <StudyStatement>
+                                Not how to show an adviser more data.{' '}
+                                <span className="text-faint">How to tell them what to look at first.</span>
+                            </StudyStatement>
                         </div>
                     </div>
+                </section>
+
+                {/* --- 02 My role --- */}
+                <section className="px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="02" title="My role" className="mb-12" />
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    Solo and self-initiated. I owned everything: positioning, information architecture, flows,
+                                    interaction design, the brand identity, the design system and a clickable prototype in two
+                                    languages.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    I also wrote the data. One fictional household, the Martins in Bordeaux, runs through every screen:
+                                    Marc, 54, a surgeon, Sophie, 51, an architect, and their children Léa and Hugo. Their numbers
+                                    reconcile from screen to screen. A financial product that doesn’t add up loses trust in the first
+                                    minute, and so does a case study.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- 03 What I designed first --- */}
+                <section data-section="attention" className="study-anchor px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <Reveal>
+                            <div className="flex flex-wrap items-baseline justify-between gap-4 mb-12">
+                                <ChapterMark n="03" title="What I designed first" className="flex-1 min-w-[16rem]" />
+                                <StudyStatus kind="designed" />
+                            </div>
+                        </Reveal>
+
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    The expected dashboard for 118 households is a grid of widgets: an assets chart, an allocation
+                                    donut, performance tiles, a calendar. My first version leaned that way, and it looked like every
+                                    other wealth platform.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    So the centre of the tableau de bord became a list. « À traiter en priorité » ranks households by
+                                    what needs attention today. Above it sit four numbers: assets under advice (142,6 M€), households,
+                                    meetings this week and open alerts. Beside it, what changed overnight.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="dashboardFilm" index={1} prefix="Film" />
+                        </div>
+
+                        <div className="max-w-3xl mt-16">
+                            <Reveal>
+                                <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">
+                                    Three decisions carry that screen
+                                </h3>
+                            </Reveal>
+                            <div className="space-y-6">
+                                <Reveal>
+                                    <StudyP>
+                                        <strong className="text-ink font-semibold">Every row says why.</strong> Not « Foyer Martin · 3
+                                        alertes » but « Actions 54 % vs 45 % ». The reason is the content, so the adviser knows where to
+                                        start without opening anything.
+                                    </StudyP>
+                                </Reveal>
+                                <Reveal delay={80}>
+                                    <StudyP>
+                                        <strong className="text-ink font-semibold">Every row says what’s next.</strong> « Ensuite · RDV
+                                        jeu. 8 oct., 10:00 ». The list knows the calendar, so urgency comes from the meeting, not from
+                                        the size of the number.
+                                    </StudyP>
+                                </Reveal>
+                                <Reveal delay={160}>
+                                    <StudyP>
+                                        <strong className="text-ink font-semibold">Bad data ranks like bad advice.</strong> A failed
+                                        insurer feed sits in the same list as a portfolio drift, tagged « Données ». Advice built on
+                                        stale data is a compliance problem, so it gets the same weight.
+                                    </StudyP>
+                                </Reveal>
+                            </div>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="priorityList" index={3} />
+                        </div>
+
+                        <div className="max-w-3xl mt-16">
+                            <Reveal>
+                                <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">
+                                    The household, by enveloppe
+                                </h3>
+                            </Reveal>
+                            <Reveal>
+                                <StudyP>
+                                    French advisers think in tax wrappers, so the household overview does too. The Martins’ net worth of
+                                    1 284 000 € is broken down the way a CGP would say it out loud:
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-10 max-w-4xl">
+                            <AureviaEnveloppeTable />
+                        </div>
+
+                        <div className="max-w-3xl mt-12">
+                            <Reveal>
+                                <StudyP>
+                                    Next to it are the family’s goals and how far along each one is: Marc retiring at 62, Léa’s studies,
+                                    and a second home in Arcachon that is behind schedule.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="household" index={4} />
+                        </div>
+
+                        <div className="max-w-3xl mt-16">
+                            <Reveal>
+                                <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">
+                                    The analysis starts with a sentence
+                                </h3>
+                            </Reveal>
+                            <div className="space-y-6">
+                                <Reveal>
+                                    <StudyP>
+                                        An adviser has to explain the portfolio to the client in one sentence anyway, so the analysis
+                                        says it first. « En clair »: equities are 9 points above the Équilibré target and bonds are 12
+                                        points short. The portfolio carries more risk than Marc and Sophie agreed to, even though it
+                                        beats its index.
+                                    </StudyP>
+                                </Reveal>
+                                <Reveal delay={80}>
+                                    <StudyP>
+                                        The evidence sits underneath: allocation against target with a ±5 point tolerance band,
+                                        performance net of fees (+9,4 % against +7,1 % for the index), and volatility at 9,6 % against an
+                                        agreed range of 6–9 %.
+                                    </StudyP>
+                                </Reveal>
+                            </div>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="analysis" index={5} />
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- 04 From alert to recommendation --- */}
+                <section data-section="recommendation" className="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <Reveal>
+                            <div className="flex flex-wrap items-baseline justify-between gap-4 mb-12">
+                                <ChapterMark n="04" title="What happens after « look here »" className="flex-1 min-w-[16rem]" />
+                                <StudyStatus kind="prototyped" />
+                            </div>
+                        </Reveal>
+
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    Telling an adviser where to look is half the job. The other half is what they do next, and in France
+                                    that has to be defensible.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    Every alert has the same four parts: what was observed, why it matters, the suggested action, and
+                                    the rule that raised it. For the Martins: equities at 54 % against a 45 % target, a volatility of
+                                    9,6 % for an agreed range of 6–9 %, and a 20 % market fall that would cost about 114 000 €.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={160}>
+                                <StudyP>
+                                    <strong className="text-ink font-semibold">The rule is visible.</strong> « Règle A-03 : an asset
+                                    class more than 5 points from target for 30 days. » An alert that can’t say why it fired is noise
+                                    advisers learn to ignore. One that can is auditable.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={240}>
+                                <StudyP>
+                                    Three buttons follow: create a recommendation, pause, dismiss. Nothing happens without the adviser.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="alerts" index={6} />
+                        </div>
+
+                        <div className="max-w-3xl mt-16">
+                            <Reveal>
+                                <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">
+                                    The recommendation
+                                </h3>
+                            </Reveal>
+                            <Reveal>
+                                <StudyP>
+                                    One click turns the alert into a draft préconisation: rebalance to the Équilibré target with two fund
+                                    switches inside the Generali assurance vie contract.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-10 max-w-4xl">
+                            <AureviaArbitrageTable />
+                        </div>
+
+                        <div className="max-w-3xl mt-12 space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    The switch happens inside the contract on purpose. An arbitrage within an assurance vie has no tax
+                                    impact, which is exactly the lever a French adviser would reach for first.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    A before and after bar shows equities moving from 54 % to 46 % against the 45 % target. The expected
+                                    impact sits beside it: volatility from 9,6 % to 7,4 %, risk indicator from 5/7 to 4/7, expected
+                                    return from 5,1 % to 4,5 %.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12 space-y-10">
+                            <AureviaImage name="recommendation" index={7} />
+                            <AureviaImage name="recommendationDetail" index="07b" />
+                        </div>
+
+                        <div className="max-w-3xl mt-16 space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    <strong className="text-ink font-semibold">Suitability beside the decision, not after it.</strong>{' '}
+                                    Most tools treat the contrôle d’adéquation as a form filled in once the decision is made. Here it
+                                    runs next to the numbers. It passes 4 of 5 checks, and the fifth is flagged in amber: Sophie has to
+                                    accept a lower expected return.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    Underneath, a justification for the client file is drafted from the alert, marked « à relire avant
+                                    envoi »: to be reread before it is sent.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="suitability" index={8} />
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- 05 The meeting file --- */}
+                <section data-section="meeting" className="study-anchor px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <Reveal>
+                            <div className="flex flex-wrap items-baseline justify-between gap-4 mb-12">
+                                <ChapterMark n="05" title="Where the week ends up" className="flex-1 min-w-[16rem]" />
+                                <StudyStatus kind="designed" />
+                            </div>
+                        </Reveal>
+
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    Everything above feeds one screen: the dossier de RDV for Thursday 8 October, 10:00, 60 minutes,
+                                    Marc and Sophie at the Bordeaux office. Its status reads « Prêt », ready.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    The agenda has five subjects timed at 55 of the 60 minutes: what has changed since March, the
+                                    portfolio review, the rebalancing proposal, the delayed Arcachon savings goal, and Sophie’s PER
+                                    contribution before 31 December. Each subject carries the tag of where it came from: a
+                                    recommendation, a goal behind schedule, an opportunity.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={160}>
+                                <StudyP>
+                                    Below it are the decisions to record during the meeting, as checkboxes. They feed the suitability
+                                    declaration, so the paperwork is done when the meeting ends.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="meetingFile" index={9} />
+                        </div>
+
+                        <div className="max-w-3xl mt-16 space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    <strong className="text-ink font-semibold">Two audiences, one file.</strong> On the right is exactly
+                                    what Marc and Sophie receive: a client summary in plain French, with no tickers, no basis points and
+                                    no jargon. « Une part un peu plus importante de votre épargne est investie en actions que prévu. » A
+                                    little more of your savings is in equities than planned.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>
+                                    Under it, three things to check before the meeting: a property value entered by hand, Sophie’s tax
+                                    notice for her PER ceiling, and Léa’s choice of university, which changes the family’s cash needs in
+                                    2027.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="clientSummary" index={10} />
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- 06 Why French came first --- */}
+                <section data-section="french" className="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="06" title="Why French came first" className="mb-12" />
+
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    Most CGPs work in French, so French was the source and English the translation. Layouts were sized
+                                    for French strings, which run longer: « Tableau de bord » against « Dashboard », « Rendez-vous »
+                                    against « Meetings ».
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>Translation was never find and replace:</StudyP>
+                            </Reveal>
+                            <Reveal delay={160}>
+                                <StudyBullets items={[
+                                    'Numbers. €142.6M becomes 142,6 M€, 1,284,000 becomes 1 284 000 €, 6.1% becomes 6,1 %.',
+                                    'Dates. « jeu. 8 oct. », not « Thu 8 Oct ».',
+                                    'Words. « Insights » became « Alertes », not « Aperçus », because that is what an adviser calls them. Balanced 4/7 became Équilibré 4/7.',
+                                    'Concepts with no clean English twin were designed as French concepts first: enveloppe, arbitrage, fonds euros, devoir de conseil.'
+                                ]} />
+                            </Reveal>
+                            <Reveal delay={240}>
+                                <StudyP>
+                                    An EN/FR switch sits in the top bar of every screen, and every screen exists in both languages.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="bilingual" index={11} />
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- 07 What I took out --- */}
+                <section className="px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="07" title="What I took out" className="mb-12" />
+
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    The first build looked premium in the way most fintech does: green everywhere, a shadow under every
+                                    card, a busy top bar. It also made every number look equally important, which is the opposite of the
+                                    promise.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>So I spent a round only removing things.</StudyP>
+                            </Reveal>
+                            <Reveal delay={160}>
+                                <StudyBullets items={[
+                                    'Green went back to the brand. It now lives in the navigation and the one hero card. Emphasis is ink, not colour.',
+                                    'Shadows went entirely. Flat cards with a hairline border. A shadow tells the eye “this matters”, and when everything has one, nothing does.',
+                                    'Two cards per row, at most. After the highlight row, no section puts more than two cards side by side.',
+                                    'The top bar lost weight. Search, the language switch and notifications. Nothing else.',
+                                    'The back button earned its place. I asked what it was for on every screen. It belongs only below the top level, so the dashboard has no back button or breadcrumb and the household pages do.'
+                                ]} />
+                            </Reveal>
+                            <Reveal delay={240}>
+                                <StudyP>
+                                    I also explored a second brand direction in cobalt and ink, on a duplicate file so the original
+                                    stayed intact.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="mt-12">
+                            <AureviaImage name="beforeAfter" index={12} />
+                        </div>
+
+                        <div className="mt-14 max-w-4xl border-t border-ink pt-10">
+                            <StudyStatement>
+                                Every cut made the screens calmer{' '}
+                                <span className="text-faint">and the numbers easier to trust.</span>
+                            </StudyStatement>
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- Tradeoffs --- */}
+                <section data-section="tradeoff" className="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="·" title="Tradeoffs" className="mb-12" />
+
+                        <div className="max-w-3xl">
+                            <Reveal>
+                                <StudyP>
+                                    Everything above is one argument: absorb the noise so the adviser sees what matters. There are two
+                                    places where I deliberately held back.
+                                </StudyP>
+                            </Reveal>
+                        </div>
+
+                        <div className="max-w-3xl mt-14">
+                            <Reveal>
+                                <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">
+                                    // Decisions stay with the adviser
+                                </span>
+                            </Reveal>
+                            <div className="space-y-6">
+                                <Reveal>
+                                    <StudyP>
+                                        Aurevia could have rebalanced the portfolio on its own. Every input was there. It doesn’t. Alerts
+                                        suggest, recommendations are drafts, the suitability check flags instead of blocking, and the
+                                        client justification is marked to be reread.
+                                    </StudyP>
+                                </Reveal>
+                                <Reveal delay={80}>
+                                    <StudyP>
+                                        Under a devoir de conseil, the adviser signs the advice. The product’s job is to make that
+                                        decision fast and well-founded, not to take it away.
+                                    </StudyP>
+                                </Reveal>
+                            </div>
+                        </div>
+
+                        <div className="max-w-3xl mt-14">
+                            <Reveal>
+                                <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">
+                                    // The data says what it doesn’t know
+                                </span>
+                            </Reveal>
+                            <div className="space-y-6">
+                                <Reveal>
+                                    <StudyP>
+                                        A clean number with hidden origins is worse than a labelled one. So the main residence reads
+                                        « valeur manuelle ». The sidebar says when the data last synced and that 4 manual values need
+                                        checking. The portfolio shows 4 of 4 sources synced.
+                                    </StudyP>
+                                </Reveal>
+                                <Reveal delay={80}>
+                                    <StudyP>
+                                        That is the opposite of hiding complexity. It is the one kind an adviser cannot afford not to see.
+                                    </StudyP>
+                                </Reveal>
+                            </div>
+                        </div>
+
+                        <div className="mt-14 max-w-4xl border-t border-ink pt-10">
+                            <StudyStatement>
+                                Absorb the noise,{' '}
+                                <span className="text-faint">never the judgement.</span>
+                            </StudyStatement>
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- 08 The system --- */}
+                <section className="px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="08" title="The system holding it together" className="mb-12" />
+
+                        <div className="max-w-3xl">
+                            <Reveal>
+                                <h3 className="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">
+                                    Dashboard: notice it. Household: understand it. Meeting file: say it.
+                                </h3>
+                            </Reveal>
+                            <div className="space-y-6">
+                                <Reveal>
+                                    <StudyP>
+                                        Seven screens only read as one product if what sits underneath is shared. The brand, the Geist type
+                                        scale, colour and spacing variables, the components and the Phosphor icon set are one system in
+                                        Figma, in both languages.
+                                    </StudyP>
+                                </Reveal>
+                                <Reveal delay={80}>
+                                    <StudyP>
+                                        So is the language of status. A drift that appears as « Dérive » on Monday’s dashboard is the same
+                                        object as the alert, the préconisation and the agenda item on Thursday. It never changes name on
+                                        the way.
+                                    </StudyP>
+                                </Reveal>
+                            </div>
+                        </div>
+
+                        {/* Tall boards: full height inside the same content width. */}
+                        <div className="mt-14 space-y-12">
+                            <AureviaImage name="brand" index={13} />
+                            <AureviaImage name="system" index={14} />
+                        </div>
+
+                        <div className="mt-16 space-y-4">
+                            <Reveal><AureviaStatusRow kind="designed" items={AUREVIA.status.designed} /></Reveal>
+                            <Reveal delay={80}><AureviaStatusRow kind="prototyped" items={AUREVIA.status.prototyped} /></Reveal>
+                            <Reveal delay={160}><AureviaStatusRow kind="next" items={AUREVIA.status.next} /></Reveal>
+                        </div>
+
+                        <div className="max-w-3xl mt-12">
+                            <Reveal>
+                                <StudyP>
+                                    The concept answers whether the idea holds together, not whether advisers want it. Next I would put
+                                    the prototype in front of practising CGPs. Can they find the first household to call in under a
+                                    minute? Do they trust « En clair »? Does the suitability check match how their compliance actually
+                                    works?
+                                </StudyP>
+                            </Reveal>
+                        </div>
+                    </div>
+                </section>
+
+                {/* --- In short --- */}
+                <section className="px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <ChapterMark n="·" title="In short" className="mb-12" />
+                        <div className="max-w-3xl space-y-6">
+                            <Reveal>
+                                <StudyP>
+                                    I set out to design one moment: the second an adviser knows where to look. The enveloppes, the
+                                    alerts, the recommendation and the meeting file all exist to make that moment trustworthy.
+                                </StudyP>
+                            </Reveal>
+                            <Reveal delay={80}>
+                                <StudyP>The biggest lesson: in finance, trust comes from clarity, not density.</StudyP>
+                            </Reveal>
+                        </div>
+
+                        <Reveal>
+                            <div className="mt-12 flex flex-col sm:flex-row gap-6">
+                                <StudyLink href={AUREVIA.links.prototype} label="View the prototype" />
+                                <StudyLink href={AUREVIA.links.walkthrough} label="Watch the walkthrough" />
+                            </div>
+                        </Reveal>
+
+                        <Reveal>
+                            <p className="mt-12 font-mono text-[10px] uppercase tracking-[0.18em] text-muted leading-loose max-w-3xl">
+                                Aurevia is a self-initiated, fictional project and isn’t affiliated with any company. Harvest, O2S and
+                                Wealthcome are named as market context only.
+                            </p>
+                        </Reveal>
+                    </div>
+                </section>
+
+                {/* Back to the short version */}
+                <section className="px-6 md:px-12 py-16 md:py-24 border-b border-rule">
+                    <div className="max-w-5xl mx-auto">
+                        <a
+                            href={shortHref}
+                            onClick={(event) => {
+                                if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
+                                event.preventDefault();
+                                onReadShort();
+                            }}
+                            className="group block border-t border-ink pt-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
+                        >
+                            <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">
+                                // Shorter
+                            </span>
+                            <div className="flex items-start justify-between gap-8">
+                                <div className="max-w-2xl">
+                                    <h2 className="text-3xl md:text-5xl font-bold tracking-tighter text-ink mb-4 group-hover:text-body transition-colors">
+                                        Back to the short version
+                                    </h2>
+                                    <p className="text-lg text-body leading-relaxed">
+                                        The same story, image-led, in about two minutes.
+                                    </p>
+                                </div>
+                                <div className="w-12 h-12 shrink-0 border border-rule flex items-center justify-center group-hover:bg-inverse group-hover:text-on-inverse transition-colors">
+                                    <ArrowLeft size={20} />
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </section>
+            </div>
+        );
+
+        const AureviaCaseStudy = ({ variant = 'short', onBack, onNext, onSwitchVariant, variantHref }) => {
+            const isFull = variant === 'full';
+
+            return (
+                <div className="min-h-screen bg-ground">
+                    <div className="sticky top-0 z-40 bg-ground/90 backdrop-blur border-b border-rule px-4 sm:px-6 py-3 flex justify-between items-center gap-4">
+                        <button
+                            onClick={onBack}
+                            className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
+                        >
+                            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+                            <span className="hidden sm:inline">Back to Works</span>
+                            <span className="sm:hidden">Back</span>
+                        </button>
+
+                        <span className="font-bold text-sm tracking-tight hidden md:block">Aurevia</span>
+
+                        <EwaveVersionSwitch
+                            variant={variant}
+                            variantHref={variantHref}
+                            onSwitch={onSwitchVariant}
+                        />
+                    </div>
+
+                    {isFull ? (
+                        <AureviaFull
+                            shortHref={variantHref('short')}
+                            onReadShort={() => onSwitchVariant('short')}
+                        />
+                    ) : (
+                        <AureviaShort
+                            fullHref={variantHref('full')}
+                            onReadFull={() => onSwitchVariant('full')}
+                        />
+                    )}
+
+                    <button data-surface="inverse"
+                        onClick={onNext}
+                        className="w-full text-left p-12 md:p-20 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"
+                    >
+                        <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-on-inverse transition-colors">Next Project</span>
+                        <div className="flex items-center justify-between">
+                            <span className="block text-4xl md:text-6xl font-bold tracking-tighter">View Next Case</span>
+                            <ArrowRight size={32} className="transform group-hover:translate-x-4 transition-transform" />
+                        </div>
+                    </button>
                 </div>
             );
         };
@@ -5080,6 +6223,19 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             // Expanded Data
             const projects = [
+                {
+                    // Renders through <AureviaCaseStudy>, so the grid only
+                    // needs what the card itself shows.
+                    id: "aurevia",
+                    title: "Aurevia",
+                    desc: "An adviser workspace for French wealth managers. Self-initiated, designed in French and English.",
+                    outcome: "7 screens · 2 languages · Brand, system and prototype",
+                    image: "/assets/work/aurevia/cs-01-hero.jpg",
+                    year: "2026",
+                    role: "Solo Product Designer",
+                    client: "Self-initiated, fictional",
+                    timeline: "2026"
+                },
                 {
                     // Ewave renders through <EwaveCaseStudy>, not the generic
                     // <CaseStudy>, so it only needs what the work grid reads.
@@ -5331,7 +6487,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     return;
                 }
 
-                if (section === 'about' || section === 'resume' || section === 'sidequest') {
+                if (section === 'about' || section === 'resume') {
                     setActiveSection(section);
                     navigate({ name: section });
                     return;
@@ -5367,7 +6523,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                 if (key === 'writing') return 'https://medium.com/@akindepraise5';
                 if (key === 'about') return '/about';
                 if (key === 'resume') return '/resume';
-                if (key === 'sidequest') return '/sidequest';
                 return route.name === 'home' ? `#${key}` : `/#${key}`;
             };
 
@@ -5405,7 +6560,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     {/* MOBILE MENU */}
                     <div className={`fixed inset-0 z-40 bg-ground pt-24 px-6 lg:hidden transition-transform duration-500 ease-in-out ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
                         <nav className="flex flex-col gap-8" aria-label="Main">
-                            {['Work', 'SideQuest', 'Resume', 'About', 'Writing', 'Contact'].map((item) => (
+                            {['Work', 'Resume', 'About', 'Writing', 'Contact'].map((item) => (
                                 <a
                                     key={item}
                                     href={navHref(item)}
@@ -5448,9 +6603,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                             </div>
 
                             <nav className="flex flex-col gap-1" aria-label="Main">
-                                {['Work', 'SideQuest', 'Resume', 'About', 'Writing', 'Contact'].map((item) => {
+                                {['Work', 'Resume', 'About', 'Writing', 'Contact'].map((item) => {
                                     const key = item.toLowerCase();
-                                    const isCurrentPage = (key === 'about' || key === 'resume' || key === 'sidequest') && route.name === key;
+                                    const isCurrentPage = (key === 'about' || key === 'resume') && route.name === key;
                                     const isActive = isCurrentPage || (activeSection === key && route.name === 'home');
                                     return (
                                         <a
@@ -5916,8 +7071,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                             <Resume onBack={() => navigate({ name: 'home' })} />
                         ) : currentView === 'about' ? (
                             <AboutPage onBack={() => navigate({ name: 'home' })} />
-                        ) : currentView === 'sidequest' ? (
-                            <SideQuestPage onBack={() => navigate({ name: 'home' })} />
                         ) : currentView === 'ewave' ? (
                             <EwaveCaseStudy
                                 variant={route.variant}
@@ -5932,6 +7085,19 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     );
                                 }}
                                 variantHref={(v) => routeToPath({ name: 'work', slug: 'ewave', variant: v })}
+                            />
+                        ) : currentView === 'aurevia' ? (
+                            <AureviaCaseStudy
+                                variant={route.variant}
+                                onBack={() => navigate({ name: 'home' })}
+                                onNext={() => handleNextProject('aurevia')}
+                                onSwitchVariant={(nextVariant) => {
+                                    navigate(
+                                        { name: 'work', slug: 'aurevia', variant: nextVariant },
+                                        { scroll: sectionAtViewportTop() }
+                                    );
+                                }}
+                                variantHref={(v) => routeToPath({ name: 'work', slug: 'aurevia', variant: v })}
                             />
                         ) : currentView === 'mindwell' ? (
                             <MindWellCaseStudy

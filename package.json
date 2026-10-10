@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build:site": "node build.mjs",
-    "watch:site": "node build.mjs --watch"
+    "watch:site": "node build.mjs --watch",
+    "dev": "node serve.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.25.0",
