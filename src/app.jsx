@@ -1523,7 +1523,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
         // Renders a real button once the URL exists, and an honest placeholder
         // until then.
-        const StudyLink = ({ href, label, hint }) => {
+        const StudyLink = ({ href, label, hint, secondary = false }) => {
             if (!href) {
                 return (
                     <div className="inline-flex flex-col gap-1 border border-dashed border-rule-strong bg-sunk px-6 py-4">
@@ -1538,7 +1538,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 bg-inverse text-on-inverse px-8 py-4 font-bold text-sm tracking-widest uppercase hover:opacity-90 transition-colors"
+                        className={secondary
+                            ? "inline-flex items-center gap-2 border border-ink text-ink px-8 py-4 font-bold text-sm tracking-widest uppercase hover:bg-inverse hover:text-on-inverse transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
+                            : "inline-flex items-center gap-2 bg-inverse text-on-inverse px-8 py-4 font-bold text-sm tracking-widest uppercase hover:opacity-90 transition-colors"}
                     >
                         {label} <ArrowUpRight size={16} />
                     </a>
@@ -5296,7 +5298,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         <Reveal>
                             <div className="mt-12 flex flex-col sm:flex-row gap-6">
                                 <StudyLink href={AUREVIA.links.prototype} label="View the prototype" />
-                                <StudyLink href={AUREVIA.links.walkthrough} label="Watch the walkthrough" />
+                                <StudyLink href={AUREVIA.links.walkthrough} label="Watch the walkthrough" secondary />
                             </div>
                         </Reveal>
                     </div>
@@ -6013,7 +6015,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         <Reveal>
                             <div className="mt-12 flex flex-col sm:flex-row gap-6">
                                 <StudyLink href={AUREVIA.links.prototype} label="View the prototype" />
-                                <StudyLink href={AUREVIA.links.walkthrough} label="Watch the walkthrough" />
+                                <StudyLink href={AUREVIA.links.walkthrough} label="Watch the walkthrough" secondary />
                             </div>
                         </Reveal>
 
