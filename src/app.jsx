@@ -6116,6 +6116,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const theme = useTheme();
             const [activeSection, setActiveSection] = useState('home');
             const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [photoOrder, setPhotoOrder] = useState(0);
 
             // The URL is the state. Initialised from location so a pasted or
             // refreshed /work/ewave/full renders that view directly.
@@ -6371,6 +6372,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                 }
             ];
 
+            // Lead with shipped work, while keeping every project and its next-project order.
+            projects.sort((a,b) => (a.id === "ewave" ? -1 : b.id === "ewave" ? 1 : 0));
+
             // Quotes are kept as arrays so each paragraph keeps its own break,
             // and the photos stay in the order the section reads.
             const testimonials = [
@@ -6531,8 +6535,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const currentProjectData = projects.find(p => p.id === currentView);
 
             return (
-                <div className="min-h-screen flex flex-col md:flex-row">
-                    <CustomCursor />
+                <div className={`editorial-shell ${currentView === 'home' ? 'editorial-home' : 'editorial-inner'}`}>
+                    {/* Native pointer: no decorative cursor overlay. */}
 
                     <a
                         href="#main"
@@ -6542,12 +6546,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     </a>
 
                     {/* MOBILE NAV */}
-                    <div className="lg:hidden fixed top-0 w-full bg-ground/90 backdrop-blur z-50 border-b border-rule px-6 py-4 flex justify-between items-center transition-all duration-300">
+                    <div className="editorial-mobile-nav lg:hidden flex justify-between items-center">
                         <a
                             {...linkProps({ name: 'home' })}
                             className="font-bold tracking-tight text-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                         >
-                            PRAISE A.
+                            Praise Akinde<span className="editorial-dot">.</span>
                         </a>
                         <button
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -6560,7 +6564,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     </div>
 
                     {/* MOBILE MENU */}
-                    <div className={`fixed inset-0 z-40 bg-ground pt-24 px-6 lg:hidden transition-transform duration-500 ease-in-out ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
+                    <div className={`editorial-mobile-menu fixed inset-0 z-40 bg-ground pt-24 px-6 lg:hidden transition-transform duration-300 ease-in-out ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`} inert={mobileMenuOpen ? undefined : ""}>
                         <nav className="flex flex-col gap-8" aria-label="Main">
                             {['Work', 'Resume', 'About', 'Writing', 'Contact'].map((item) => (
                                 <a
@@ -6591,54 +6595,26 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         </div>
                     </div>
 
-                    {/* SIDEBAR (Desktop) */}
-                    <aside className="hidden lg:flex w-72 h-screen fixed top-0 left-0 border-r border-rule flex-col justify-start bg-ground z-50 overflow-y-auto">
-                        <div className="p-8">
-                            <div className="mb-12">
-                                <a
-                                    {...linkProps({ name: 'home' })}
-                                    className="text-left group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
-                                >
-                                    <div className="text-xl font-bold tracking-tight mb-1 group-hover:text-body transition-colors">PRAISE AKINDE</div>
-                                    <p className="font-mono text-[11px] text-muted uppercase tracking-widest">// Product Designer & AI-Native Frontend Developer</p>
-                                </a>
-                            </div>
-
-                            <nav className="flex flex-col gap-1" aria-label="Main">
-                                {['Work', 'Resume', 'About', 'Writing', 'Contact'].map((item) => {
+                    {/* Compact desktop masthead. The existing routes are unchanged. */}
+                    <header className="editorial-header hidden lg:block">
+                        <div className="editorial-nav">
+                            <a {...linkProps({ name: 'home' })} className="editorial-wordmark">Praise Akinde<span className="editorial-dot">.</span></a>
+                            <nav aria-label="Main" className="editorial-nav-links">
+                                {['Work', 'Resume', 'About', 'Writing', 'Contact'].map(item => {
                                     const key = item.toLowerCase();
-                                    const isCurrentPage = (key === 'about' || key === 'resume') && route.name === key;
-                                    const isActive = isCurrentPage || (activeSection === key && route.name === 'home');
-                                    return (
-                                        <a
-                                            key={item}
-                                            href={navHref(item)}
-                                            onClick={(event) => handleNavClick(key, event)}
-                                            aria-current={isCurrentPage ? 'page' : undefined}
-                                            {...(item === 'Writing' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                            className={`group flex items-center justify-between py-2 px-3 -mx-3 rounded-md transition-all w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${isActive ? 'bg-surface border border-rule shadow-sm' : 'hover:bg-sunk'}`}
-                                        >
-                                            <span className="font-medium text-sm">{item}</span>
-                                            {item === 'Writing' ? (
-                                                <ArrowUpRight size={12} className="text-faint opacity-0 group-hover:opacity-100 transition-opacity" />
-                                            ) : (
-                                                <ArrowDownRight size={12} className={`text-faint transition-opacity ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
-                                            )}
-                                        </a>
-                                    );
+                                    const active = route.name === key || (route.name === 'work' && key === 'work') || (route.name === 'home' && activeSection === key);
+                                    return <a key={item} href={navHref(item)} onClick={event => handleNavClick(key,event)}
+                                        {...(item === 'Writing' ? {target:'_blank',rel:'noopener noreferrer'} : {})}
+                                        aria-current={active ? (route.name === key ? 'page' : 'location') : undefined}
+                                        className={active ? 'is-active' : ''}>{item === 'Resume' ? 'Résumé' : item}{item === 'Writing' && <ArrowUpRight size={11}/>}</a>;
                                 })}
                             </nav>
-
-                            <ThemeSwitch
-                                choice={theme.choice}
-                                onSelect={theme.select}
-                                className="mt-10 pt-8 border-t border-rule"
-                            />
+                            <ThemeSwitch choice={theme.choice} onSelect={theme.select}/>
                         </div>
-                    </aside>
+                    </header>
 
                     {/* MAIN CONTENT AREA */}
-                    <main id="main" className="flex-1 lg:ml-72 pt-16 lg:pt-0">
+                    <main id="main" className="editorial-main">
                         {/* Focus lands here on every route change so screen
                             reader users are told they've moved. */}
                         <span
@@ -6654,143 +6630,66 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         {/* CONDITIONAL RENDERING */}
                         {currentView === 'home' ? (
                             <>
-                                {/* HERO */}
-                                <section id="home" className="min-h-[90vh] flex flex-col justify-center p-8 md:p-12 lg:p-20 border-b border-rule relative overflow-hidden">
-                                    <Reveal>
-                                        <div className="max-w-4xl relative z-10">
-                                            {/* Availability first. It used to sit at the very bottom of
-                                                the contact section, which is the last thing a visitor
-                                                reaches and the first thing they want to know. */}
-                                            <p className="flex items-center gap-2.5 mb-8 font-mono text-[11px] uppercase tracking-[0.2em] text-body">
-                                                <span className="relative flex w-2 h-2 shrink-0">
-                                                    <span className="absolute inline-flex w-full h-full rounded-full bg-ink opacity-40 motion-safe:animate-ping"></span>
-                                                    <span className="relative inline-flex w-2 h-2 rounded-full bg-ink"></span>
-                                                </span>
-                                                Available for product design and frontend roles
-                                            </p>
-
-                                            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter leading-[1.15] mb-8 text-ink">
-                                                Great products feel simple, useful, <span className="text-muted">and quietly intelligent.</span>
-                                            </h1>
-                                            <p className="text-lg md:text-xl text-body leading-relaxed mb-4 max-w-xl">
-                                                I’m Praise Akinde, a Product Designer and AI-Native Frontend Developer. I turn complex startup ideas into clear, premium digital experiences.
-                                            </p>
-                                            {/* Same mono disciplines line the case study mastheads use. */}
-                                            <p className="mb-10 font-mono text-[11px] uppercase tracking-[0.18em] text-muted leading-loose max-w-xl">
-                                                UX strategy · Visual design · AI workflows · Frontend
-                                            </p>
-
-                                            {/* The proof, before anyone has to click. Every figure here
-                                                is stated and sourced inside a case study. */}
-                                            <div className="mb-10 grid grid-cols-2 sm:grid-cols-4 border-t border-l border-rule max-w-3xl">
-                                                {[
-                                                    { val: '$100K+', label: 'Processed through a live fintech beta', href: '/work/ewave' },
-                                                    { val: '200+', label: 'Users on that beta, 85% returning', href: '/work/ewave' },
-                                                    { val: '87.7', label: 'SUS on a product I designed and built', href: '/work/mindwell' },
-                                                    { val: '4+ yrs', label: 'Shipping with startups', href: null }
-                                                ].map((stat) => (
-                                                    <div key={stat.val} className="border-r border-b border-rule px-4 py-4 md:px-5 md:py-5">
-                                                        <div className="text-2xl md:text-3xl font-bold tracking-tighter text-ink tabular-nums">{stat.val}</div>
-                                                        <div className="font-mono text-[9px] md:text-[10px] uppercase tracking-[0.14em] text-muted mt-2 leading-relaxed">
-                                                            {stat.label}
-                                                        </div>
-                                                    </div>
-                                                ))}
+                                {/* HERO — existing positioning and evidence, in a more personal editorial layout */}
+                                <section id="home" className="editorial-hero">
+                                    <div className="editorial-hero-grid">
+                                        <div className="editorial-intro">
+                                            <div className="editorial-identity">
+                                                <img src="/assets/about/story-closing-portrait-sm.jpg" width="48" height="48" alt="Praise Akinde" />
+                                                <div><span className="editorial-name">Hey, I'm Praise Akinde.</span><span className="editorial-role">Product designer &amp; frontend developer</span></div>
                                             </div>
-
-                                            <div className="mb-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-                                                <button
-                                                    onClick={() => handleNavClick('work')}
-                                                    className="font-mono text-xs uppercase tracking-widest border-b border-ink pb-0.5 hover:opacity-50 inline-flex items-center gap-2"
-                                                >
-                                                    VIEW SELECTED WORK <ArrowRight size={12} />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleNavClick('contact')}
-                                                    className="font-mono text-xs uppercase tracking-widest text-muted border-b border-transparent hover:border-faint hover:text-ink pb-0.5 inline-flex items-center gap-2 transition-colors"
-                                                >
-                                                    START A PROJECT <ArrowDownRight size={12} />
-                                                </button>
+                                            <h1>Great products feel simple, useful, <em>and quietly intelligent.</em></h1>
+                                            <p className="editorial-description">I turn complex startup ideas into clear, premium digital experiences, from product strategy and design to functional web experiences.</p>
+                                            <div className="editorial-actions">
+                                                <button className="editorial-primary" onClick={() => handleNavClick('work')}>Selected work <ArrowDownRight size={15}/></button>
+                                                <a className="editorial-text-link" href={navHref('contact')} onClick={event => handleNavClick('contact',event)}>Let's talk <ArrowUpRight size={15}/></a>
                                             </div>
                                         </div>
-                                    </Reveal>
+                                        <div className="editorial-personal">
+                                            <div className="editorial-photo-stack">
+                                                {[
+                                                    {file:'story-desk-sm.jpg', label:'Always making', alt:'Praise working at his desk'},
+                                                    {file:'story-teach-speaking-sm.jpg', label:'Sharing what I know', alt:'Praise speaking at an event'},
+                                                    {file:'story-people-work-sm.jpg', label:'Better together', alt:'Praise with teammates'}
+                                                ].map((photo,index) => <figure key={photo.file} className="editorial-polaroid" style={{'--photo-index':(index+photoOrder)%3}}>
+                                                    <img src={'/assets/about/'+photo.file} alt={photo.alt} width="180" height="132" decoding="async"/>
+                                                    <figcaption>{photo.label}</figcaption>
+                                                </figure>)}
+                                            </div>
+                                            <button className="editorial-shuffle" onClick={() => setPhotoOrder(n => (n+1)%3)} aria-label="Shuffle personal photos">A little life outside the pixels <span aria-hidden="true">↻</span></button>
+                                        </div>
+                                    </div>
+                                    <div className="editorial-status"><span className="editorial-status-dot" aria-hidden="true"/> Available for product design and frontend roles</div>
+                                    <div className="editorial-proof">
+                                        {[
+                                            {val:'$100K+', label:'Processed in a live fintech beta', slug:'ewave'},
+                                            {val:'200+', label:'Beta users · 85% returning', slug:'ewave'},
+                                            {val:'87.7', label:'SUS on a product I built', slug:'mindwell'},
+                                            {val:'4+ yrs', label:'Working with startups', slug:null}
+                                        ].map(stat => stat.slug ? <a key={stat.val} href={projectHref(stat.slug)} onClick={event=>handleProjectClick(stat.slug,event)}><strong>{stat.val}</strong><span>{stat.label}</span></a> : <div key={stat.val}><strong>{stat.val}</strong><span>{stat.label}</span></div>)}
+                                    </div>
                                 </section>
 
-                                {/* WORK */}
-                                <section id="work" className="p-8 md:p-12 lg:p-20 border-b border-rule">
-                                    <Reveal>
-                                        <div className="flex justify-between items-end mb-12 max-w-5xl mx-auto">
-                                            <h3 className="text-2xl font-bold tracking-tight">Selected Work</h3>
-                                        </div>
-                                    </Reveal>
-
-                                    <div className="flex flex-col gap-10 md:gap-16 max-w-5xl mx-auto">
-                                        {projects.map((project, index) => (
-                                            <Reveal key={index} delay={index * 100}>
-                                                <a
-                                                    href={projectHref(project.id)}
-                                                    onClick={(event) => handleProjectClick(project.id, event)}
-                                                    {...(isExternalProject(project.id) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                                    aria-label={`${project.title}: ${project.desc}${project.hostedOn ? `. Case study on ${project.hostedOn}, opens in a new tab` : ''}`}
-                                                    className="group cursor-pointer block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                                >
-                                                    <div className="flex justify-between items-center gap-4 mb-4 font-mono text-xs text-muted uppercase tracking-wider">
-                                                        <span>/ WORK / {project.id.toUpperCase()}</span>
-                                                        {/* What it did, not just what it is. Sits opposite the
-                                                            slug so the card is scannable without opening it. */}
-                                                        <span className="text-right text-[10px] tracking-[0.16em] text-faint truncate">
-                                                            {project.outcome || `// 0${index + 1}`}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className={`w-full aspect-[4/3] md:aspect-[16/9] bg-sunk overflow-hidden mb-6 relative border ${project.image ? 'border-rule' : 'border-dashed border-rule-strong'}`}>
-                                                        {project.image ? (
-                                                            <picture>
-                                                                {/* Banners built by the asset pipeline ship a WebP twin. */}
-                                                                {project.imageWebp && (
-                                                                    <source srcSet={project.imageWebp} type="image/webp" />
-                                                                )}
-                                                                <img
-                                                                    src={project.image}
-                                                                    alt={project.title}
-                                                                    loading="lazy"
-                                                                    decoding="async"
-                                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0"
-                                                                />
-                                                            </picture>
-                                                        ) : (
-                                                            <div className="w-full h-full flex items-center justify-center text-center px-6">
-                                                                <div>
-                                                                    <span className="block font-mono text-[10px] uppercase tracking-[0.3em] text-muted mb-2">Image 01: Banner</span>
-                                                                    <span className="block text-lg font-bold tracking-tight text-ink">Add {project.title} banner</span>
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                                            <div className="bg-surface/90 backdrop-blur px-6 py-3 rounded-full text-xs font-bold uppercase tracking-widest shadow-lg">
-                                                                {project.hostedOn ? `View on ${project.hostedOn}` : 'View Case Study'}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex justify-between items-start">
-                                                        <div>
-                                                            <h4 className="text-3xl font-bold mb-1 group-hover:text-body transition-colors">{project.title}</h4>
-                                                            <p className="text-muted">// {project.desc}</p>
-                                                            {/* Stated, not hovered: a touch reader never sees the
-                                                                overlay, and nobody should leave the site by surprise. */}
-                                                            {project.hostedOn && (
-                                                                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-                                                                    Case study on {project.hostedOn}. Opens in a new tab.
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                        <div className="w-12 h-12 border border-rule flex items-center justify-center group-hover:bg-inverse group-hover:text-on-inverse transition-colors">
-                                                            <ArrowUpRight size={20} />
-                                                        </div>
-                                                    </div>
-                                                </a>
-                                            </Reveal>
+                                {/* WORK — all real projects, outcomes and case-study destinations retained */}
+                                <section id="work" className="editorial-section editorial-work">
+                                    <div className="editorial-section-heading"><h2>Selected work</h2><span>2023 — 2026</span></div>
+                                    <div className="editorial-project-grid">
+                                        {projects.map((project,index) => (
+                                            <a key={project.id} href={projectHref(project.id)} onClick={event=>handleProjectClick(project.id,event)}
+                                                {...(isExternalProject(project.id)?{target:'_blank',rel:'noopener noreferrer'}:{})}
+                                                className={'editorial-project '+(index===0?'editorial-featured':'')}
+                                                aria-label={project.title+': '+project.desc+(project.hostedOn?' — opens on '+project.hostedOn:'')}>
+                                                <div className="editorial-project-media">
+                                                    <picture>
+                                                        {project.imageWebp && <source srcSet={project.imageWebp} type="image/webp"/>}
+                                                        <img src={project.image} alt={project.title+' project preview'} loading={index===0?'eager':'lazy'} decoding="async"/>
+                                                    </picture>
+                                                    <span className="editorial-project-arrow"><ArrowUpRight size={18}/></span>
+                                                </div>
+                                                <div className="editorial-project-meta"><h3>{project.title}</h3><span>{project.year}</span></div>
+                                                <p>{project.desc}</p>
+                                                <span className="editorial-outcome">{project.outcome}{project.hostedOn && ' · '+project.hostedOn}</span>
+                                            </a>
                                         ))}
                                     </div>
                                 </section>
@@ -6872,20 +6771,16 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                 </section>
 
                                 {/* EXPERIENCE */}
-                                <section className="p-8 md:p-12 lg:p-20 border-b border-rule bg-surface">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-20">
+                                <section id="experience" className="editorial-section editorial-experience">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                                         <Reveal>
                                             <h3 className="text-2xl font-bold tracking-tight mb-8">Experience</h3>
                                             <div className="space-y-12">
                                                 {experience.map((exp, i) => (
-                                                    <div key={i} className="group hover:bg-surface-2 p-4 -mx-4 rounded transition-colors">
-                                                        <div className="flex justify-between items-baseline mb-2">
-                                                            <h4 className="text-lg font-bold">{exp.company}</h4>
-                                                            <span className="font-mono text-xs text-faint">{exp.period}</span>
-                                                        </div>
-                                                        <p className="font-mono text-xs text-ink uppercase tracking-wide mb-3">// {exp.role}</p>
-                                                        <p className="text-sm text-body leading-relaxed max-w-sm">{exp.desc}</p>
-                                                    </div>
+                                                    <details key={i} className="editorial-experience-row" open={i===0?true:undefined}>
+                                                        <summary><span><strong>{exp.company}</strong><small>{exp.role}</small></span><span className="editorial-exp-period">{exp.period}</span><span className="editorial-plus" aria-hidden="true">+</span></summary>
+                                                        <p className="text-sm text-body leading-relaxed">{exp.desc}</p>
+                                                    </details>
                                                 ))}
 
                                                 <div className="pt-4">
@@ -7063,7 +6958,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
                                         <Reveal delay={300}>
                                             <div className="pt-12 mt-16 border-t border-rule text-[10px] text-muted font-mono uppercase tracking-widest">
-                                                <p>© 2025 Praise A.</p>
+                                                <p>© {new Date().getFullYear()} Praise Akinde. Designed &amp; built by me.</p>
                                             </div>
                                         </Reveal>
                                     </div>
