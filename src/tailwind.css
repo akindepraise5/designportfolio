@@ -3,10 +3,12 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   THEME TOKENS
+   THEME TOKENS — "soft cards" redesign
 
-   Every colour on the site resolves through one of these. The light values
-   are the exact hexes the site already used, so light mode is unchanged.
+   Every colour on the site resolves through one of these. The palette moved
+   from editorial monochrome (hairlines on warm paper) to a light, Apple-like
+   canvas: cool grey ground, white rounded cards, soft shadows, and one
+   colour per project.
 
    Three states, not two. An explicit choice stamps data-theme on <html>;
    the default "system" setting stamps nothing, and only prefers-color-scheme
@@ -18,124 +20,156 @@
 :root {
   color-scheme: light;
 
-  --ground: #F4F4F2;        /* page */
-  --surface: #FFFFFF;       /* raised sections */
-  --surface-2: #F9F9F7;     /* hover tint */
-  --sunk: #EAEAE5;          /* image wells, placeholders */
+  --ground: #F3F3F5;        /* page canvas */
+  --surface: #FFFFFF;       /* cards */
+  --surface-2: #FAFAFB;     /* hover tint */
+  --sunk: #EBEBEF;          /* image wells, inset panels */
 
-  --ink: #111111;           /* headings, hairline emphasis */
-  --body-strong: #404040;   /* was neutral-700 */
-  --body: #525252;          /* was neutral-600 */
-  --muted: #737373;         /* was neutral-500 */
-  --faint: #A3A3A3;         /* was neutral-400 */
+  --ink: #1D1D1F;           /* headings */
+  --body-strong: #3A3A3C;
+  --body: #48484A;
+  --muted: #6E6E73;
+  --faint: #8E8E93;
 
-  --rule: #D4D4D0;          /* hairlines */
-  --rule-strong: #B4B4AC;   /* dashed placeholder edges */
+  --rule: #E4E4E9;          /* hairlines, card edges */
+  --rule-strong: #C7C7CC;
 
-  /* Buttons, chips and hover fills: a solid block carrying opposite text. */
-  --inverse: #111111;
+  --inverse: #1D1D1F;
   --on-inverse: #FFFFFF;
 
-  /* The big closing blocks. Near-black in light mode. */
-  --panel: #111111;
+  --panel: #1D1D1F;
   --panel-hover: #000000;
   --panel-rule: transparent;
 
-  --focus: #111111;
+  --focus: #0A84FF;
+
+  /* Shared by the whole system. */
+  --accent: #0A84FF;
+  --radius-card: 28px;
+  --radius-media: 20px;
+  --shadow-card: 0 1px 2px rgba(16, 16, 24, 0.04), 0 18px 40px -22px rgba(16, 16, 24, 0.22);
+  --shadow-float: 0 1px 2px rgba(16, 16, 24, 0.06), 0 24px 60px -24px rgba(16, 16, 24, 0.35);
+  --card-edge: rgba(16, 16, 24, 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --ground: #121211;
-    --surface: #1A1A18;
-    --surface-2: #201F1D;
-    --sunk: #232320;
+    --ground: #0B0B0C;
+    --surface: #1C1C1E;
+    --surface-2: #232325;
+    --sunk: #2C2C2E;
 
-    --ink: #EDEDE8;
-    --body-strong: #D2D2CA;
-    --body: #BDBDB5;
-    --muted: #96968D;
-    --faint: #75756D;
+    --ink: #F5F5F7;
+    --body-strong: #D1D1D6;
+    --body: #AEAEB2;
+    --muted: #8E8E93;
+    --faint: #6C6C70;
 
-    --rule: #2E2E2B;
-    --rule-strong: #3E3E3A;
+    --rule: #2C2C2E;
+    --rule-strong: #3A3A3C;
 
-    /* Inverted: the loudest control is now light on a dark page. */
-    --inverse: #EDEDE8;
-    --on-inverse: #121211;
+    --inverse: #F5F5F7;
+    --on-inverse: #0B0B0C;
 
-    /* Lifted rather than inverted, so the closing block still reads as its
-       own panel instead of vanishing into the page. */
-    --panel: #1B1B19;
-    --panel-hover: #232320;
-    --panel-rule: #2E2E2B;
+    --panel: #1C1C1E;
+    --panel-hover: #232325;
+    --panel-rule: #2C2C2E;
 
-    --focus: #EDEDE8;
+    --focus: #64A8FF;
+    --accent: #3D9BFF;
+    --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -22px rgba(0, 0, 0, 0.8);
+    --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+    --card-edge: rgba(255, 255, 255, 0.06);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --ground: #121211;
-  --surface: #1A1A18;
-  --surface-2: #201F1D;
-  --sunk: #232320;
+  --ground: #0B0B0C;
+  --surface: #1C1C1E;
+  --surface-2: #232325;
+  --sunk: #2C2C2E;
 
-  --ink: #EDEDE8;
-  --body-strong: #D2D2CA;
-  --body: #BDBDB5;
-  --muted: #96968D;
-  --faint: #75756D;
+  --ink: #F5F5F7;
+  --body-strong: #D1D1D6;
+  --body: #AEAEB2;
+  --muted: #8E8E93;
+  --faint: #6C6C70;
 
-  --rule: #2E2E2B;
-  --rule-strong: #3E3E3A;
+  --rule: #2C2C2E;
+  --rule-strong: #3A3A3C;
 
-  --inverse: #EDEDE8;
-  --on-inverse: #121211;
+  --inverse: #F5F5F7;
+  --on-inverse: #0B0B0C;
 
-  --panel: #1B1B19;
-  --panel-hover: #232320;
-  --panel-rule: #2E2E2B;
+  --panel: #1C1C1E;
+  --panel-hover: #232325;
+  --panel-rule: #2C2C2E;
 
-  --focus: #EDEDE8;
+  --focus: #64A8FF;
+  --accent: #3D9BFF;
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -22px rgba(0, 0, 0, 0.8);
+  --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px -24px rgba(0, 0, 0, 0.9);
+  --card-edge: rgba(255, 255, 255, 0.06);
 }
 
 /* --------------------------------------------------------------------------
    Inverse surfaces
 
-   The contact block, the next-project footer and the projects cover are dark
-   in light mode and stay dark in both. Rather than giving everything inside
-   them a second set of class names, the scope redefines the tokens: text-ink
-   inside here is light, hairlines are dark, and every child keeps the class
-   name it already had.
+   The closing blocks and impact slabs are dark in both themes. Rather than
+   giving everything inside them a second set of class names, the scope
+   redefines the tokens: text-ink inside here is light, hairlines are dark,
+   and every child keeps the class name it already had.
    -------------------------------------------------------------------------- */
 [data-surface="inverse"] {
   color-scheme: dark;
 
-  --ground: #111111;
-  --surface: #1A1A18;
-  --surface-2: #201F1D;
-  --sunk: #232320;
+  --ground: #111113;
+  --surface: #1C1C1E;
+  --surface-2: #232325;
+  --sunk: #2C2C2E;
 
   --ink: #FFFFFF;
-  --body-strong: #D4D4D0;
-  --body: #B8B8B1;
-  --muted: #8A8A82;
-  --faint: #6B6B64;
+  --body-strong: #E5E5EA;
+  --body: #C7C7CC;
+  --muted: #98989D;
+  --faint: #7C7C80;
 
-  --rule: #2A2A27;
-  --rule-strong: #3A3A36;
+  --rule: rgba(255, 255, 255, 0.12);
+  --rule-strong: rgba(255, 255, 255, 0.2);
 
-  /* A button on an already-dark panel inverts back to light. */
   --inverse: #FFFFFF;
-  --on-inverse: #111111;
+  --on-inverse: #111113;
 
   --focus: #FFFFFF;
 
   border-color: var(--panel-rule);
+}
+
+/* --------------------------------------------------------------------------
+   Project tones. One colour per project, applied as a scope so the folder
+   cards, case study accents and chips all read from --tone.
+   -------------------------------------------------------------------------- */
+.tone-aurevia      { --tone: #0FA968; --tone-ink: #0B7A4B; --tone-soft: #E3F6EC; --tone-on: #FFFFFF; }
+.tone-ewave        { --tone: #7B4DFF; --tone-ink: #5B2EE0; --tone-soft: #EFEAFF; --tone-on: #FFFFFF; }
+.tone-mindwell     { --tone: #FF8A1F; --tone-ink: #C25E00; --tone-soft: #FFF0E0; --tone-on: #FFFFFF; }
+.tone-swiftconnect { --tone: #FF3B5C; --tone-ink: #D0193A; --tone-soft: #FFE8EC; --tone-on: #FFFFFF; }
+.tone-washhub      { --tone: #2F7BFF; --tone-ink: #1A5ED6; --tone-soft: #E6EFFF; --tone-on: #FFFFFF; }
+.tone-greenwaste   { --tone: #FFC21A; --tone-ink: #9A6B00; --tone-soft: #FFF6D6; --tone-on: #1D1D1F; }
+.tone-neutral      { --tone: #1D1D1F; --tone-ink: #1D1D1F; --tone-soft: #EBEBEF; --tone-on: #FFFFFF; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) [class*="tone-"] {
+    --tone-soft: color-mix(in srgb, var(--tone) 16%, #1C1C1E);
+    --tone-ink: color-mix(in srgb, var(--tone) 70%, #FFFFFF);
+  }
+}
+:root[data-theme="dark"] [class*="tone-"] {
+  --tone-soft: color-mix(in srgb, var(--tone) 16%, #1C1C1E);
+  --tone-ink: color-mix(in srgb, var(--tone) 70%, #FFFFFF);
 }
 
 /* --------------------------------------------------------------------------
@@ -152,36 +186,304 @@ body {
    already dark UI captures). */
 :root[data-theme="dark"] img:not(.no-dim),
 :root[data-theme="dark"] video:not(.no-dim) {
-  filter: brightness(0.88) contrast(1.02);
+  filter: brightness(0.9) contrast(1.02);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) img:not(.no-dim),
   :root:not([data-theme="light"]) video:not(.no-dim) {
-    filter: brightness(0.88) contrast(1.02);
+    filter: brightness(0.9) contrast(1.02);
   }
 }
 
-/* The grayscale-to-colour treatment sets its own filter, so it has to carry
-   the dimming too or it would override it on hover. */
-:root[data-theme="dark"] .story-photo,
-:root[data-theme="dark"] .quote-avatar {
-  filter: grayscale(1) brightness(0.88);
-}
+/* ==========================================================================
+   SOFT CARD SYSTEM
 
-:root[data-theme="dark"] .story-plate:hover .story-photo,
-:root[data-theme="dark"] .quote-card:hover .quote-avatar {
-  filter: grayscale(0) brightness(0.92);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .story-photo,
-  :root:not([data-theme="light"]) .quote-avatar {
-    filter: grayscale(1) brightness(0.88);
+   Components the redesign uses directly by name.
+   ========================================================================== */
+@layer components {
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card), 0 0 0 1px var(--card-edge);
   }
 
-  :root:not([data-theme="light"]) .story-plate:hover .story-photo,
-  :root:not([data-theme="light"]) .quote-card:hover .quote-avatar {
-    filter: grayscale(0) brightness(0.92);
+  .card-sunk {
+    background: var(--sunk);
+    border-radius: 20px;
   }
+
+  .label {
+    font-size: 11px;
+    line-height: 1.4;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .hand {
+    font-family: 'Caveat', 'Segoe Print', cursive;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .pill-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 999px;
+    padding: 0.85rem 1.4rem;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .pill-btn:active {
+    transform: scale(0.97);
+  }
+
+  .pill-btn-solid {
+    background: var(--inverse);
+    color: var(--on-inverse);
+  }
+
+  .pill-btn-solid:hover {
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+  }
+
+  .pill-btn-ghost {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+
+  .pill-btn-ghost:hover {
+    box-shadow: 0 0 0 1px var(--rule-strong);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border-radius: 999px;
+    padding: 0.35rem 0.8rem;
+    font-size: 13px;
+    font-weight: 500;
+    background: var(--surface);
+    color: var(--body-strong);
+    box-shadow: 0 0 0 1px var(--rule);
+  }
+
+  /* Inline icon tiles inside a sentence, the way the hero reads. */
+  .inline-tile {
+    display: inline-grid;
+    place-items: center;
+    width: 1.05em;
+    height: 1.05em;
+    margin: 0 0.06em;
+    border-radius: 0.28em;
+    vertical-align: -0.14em;
+    color: #fff;
+    font-size: 1em;
+  }
+
+  .inline-tile svg {
+    width: 62%;
+    height: 62%;
+  }
+
+  /* App-dock row of social and tool icons. */
+  .dock {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 22px;
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: var(--shadow-float), 0 0 0 1px var(--card-edge);
+  }
+
+  .dock-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    color: #fff;
+    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .dock-icon:hover,
+  .dock-icon:focus-visible {
+    transform: translateY(-6px) scale(1.08);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dock-icon:hover,
+    .dock-icon:focus-visible {
+      transform: none;
+    }
+  }
+
+  /* --- Folder cards (selected work) --- */
+  .folder {
+    position: relative;
+    color: var(--tone-ink);
+  }
+
+  .folder-tab {
+    display: flex;
+    align-items: flex-end;
+    height: 22px;
+    margin-bottom: -1px;
+  }
+
+  .folder-tab-body {
+    width: 46%;
+    height: 100%;
+    background: var(--tone-soft);
+    border-top-left-radius: 18px;
+  }
+
+  .folder-tab-slope {
+    width: 44px;
+    height: 100%;
+    color: var(--tone-soft);
+    margin-left: -1px;
+  }
+
+  .folder-pocket {
+    background: var(--tone-soft);
+    border-radius: 0 20px 20px 20px;
+    padding: 22px 22px 24px;
+  }
+}
+
+/* ==========================================================================
+   SOFT CARD LAYER for the long-form pages
+
+   The About page and the three long case studies carry thousands of lines of
+   written content laid out with the old editorial classes: hairline section
+   rules, square black slabs, uppercase mono labels. Restyling the patterns
+   here, once, carries the new look through every one of those pages without
+   touching their copy.
+   ========================================================================== */
+
+/* Sections no longer divide with hairlines; space and surfaces do. */
+#main section.border-b,
+#main header.border-b {
+  border-bottom-width: 0;
+}
+
+/* A white section becomes a rounded card inset from the canvas. */
+#main section.bg-surface,
+#main header.bg-surface {
+  margin-inline: clamp(8px, 2vw, 24px);
+  border-radius: 36px;
+  box-shadow: 0 0 0 1px var(--card-edge);
+}
+
+/* Dark closing blocks and slabs become rounded dark cards. */
+#main [data-surface="inverse"].bg-panel {
+  border-radius: 36px;
+  overflow: hidden;
+}
+
+#main > div > [data-surface="inverse"].bg-panel:last-child,
+#main > div > button[data-surface="inverse"].bg-panel {
+  margin: clamp(8px, 2vw, 24px);
+  width: calc(100% - 2 * clamp(8px, 2vw, 24px));
+}
+
+/* Heavy black section rules soften to the card edge colour. */
+#main .border-t.border-ink {
+  border-top-color: var(--rule);
+}
+
+/* Uppercase mono labels read as quiet sans small caps, the way product UI
+   labels do. Mono stays for numbers, dates and code. */
+.font-mono.uppercase {
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.06em !important;
+}
+
+/* Square solid buttons become pills, in sentence case. */
+#main a.bg-inverse.uppercase,
+#main button.bg-inverse.uppercase {
+  border-radius: 999px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0.95rem 1.6rem;
+}
+
+#main a.border-ink.uppercase {
+  border-radius: 999px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+  font-size: 15px;
+  padding: 0.95rem 1.6rem;
+  border-color: var(--rule-strong);
+}
+
+/* Image wells and framed media get the media radius. */
+#main figure .border.border-rule,
+#main figure .border-dashed,
+#main .story-frame {
+  border-radius: var(--radius-media);
+}
+
+/* Tables and inline panels inside case studies. */
+#main table {
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+/* Floating case study bar: back, project name with its colour, length. */
+.case-bar > button:first-child {
+  border-radius: 999px;
+  padding: 0.5rem 0.9rem;
+  font-size: 14px;
+  text-transform: none;
+  letter-spacing: 0 !important;
+}
+
+.case-bar > button:first-child:hover {
+  background: var(--sunk);
+}
+
+@media (min-width: 768px) {
+  .case-bar > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .case-bar > span::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--tone, var(--ink));
+  }
+}
+
+/* Each long case study picks up its project colour in a few quiet places. */
+#main [class*="tone-"] .study-anchor h2::before {
+  content: '';
+  display: inline-block;
+  width: 0.32em;
+  height: 0.32em;
+  margin-right: 0.35em;
+  vertical-align: 0.22em;
+  border-radius: 999px;
+  background: var(--tone);
 }

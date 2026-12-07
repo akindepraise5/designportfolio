@@ -48,6 +48,40 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         const TiktokLogo = (props) => <PhIcon {...props}><path d="M232,80v40a8,8,0,0,1-8,8,103.25,103.25,0,0,1-48-11.71V156a76,76,0,0,1-152,0c0-36.9,26.91-69.52,62.6-75.88A8,8,0,0,1,96,88v42.69a8,8,0,0,1-4.57,7.23A20,20,0,1,0,120,156V24a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8,48.05,48.05,0,0,0,48,48A8,8,0,0,1,232,80Z" /></PhIcon>;
         const TelegramLogo = (props) => <PhIcon {...props}><path d="M228.88,26.19a9,9,0,0,0-9.16-1.57L17.06,103.93a14.22,14.22,0,0,0,2.43,27.21L72,141.45V200a15.92,15.92,0,0,0,10,14.83,15.91,15.91,0,0,0,17.51-3.73l25.32-26.26L165,220a15.88,15.88,0,0,0,10.51,4,16.3,16.3,0,0,0,5-.79,15.85,15.85,0,0,0,10.67-11.63L231.77,35A9,9,0,0,0,228.88,26.19ZM175.53,208,92.85,135.5l119-85.29Z"/></PhIcon>;
 
+        // Line glyphs added with the soft-card redesign. Drawn on a 24 grid
+        // with a stroke, so they sit inside coloured tiles at any size.
+        const LineIcon = ({ size = 18, className = '', strokeWidth = 1.9, children }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width={size} height={size} fill="none"
+                stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round"
+                className={className} aria-hidden="true" focusable="false">{children}</svg>
+        );
+        const CheckCircle = ({ size = 24, className = '' }) => (
+            <LineIcon size={size} className={className} strokeWidth={1.6}><circle cx="12" cy="12" r="10.25" /><path d="M7.6 12.4l3 3 5.8-6.4" /></LineIcon>
+        );
+        const PenNib = (p) => <LineIcon {...p}><path d="M12 19l7-7 3 3-7 7-3-3z" /><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z" /><path d="M2 2l7.6 7.6" /><circle cx="11" cy="11" r="2" /></LineIcon>;
+        const CodeGlyph = (p) => <LineIcon {...p} strokeWidth={2.4}><path d="M8.5 7L3.5 12l5 5" /><path d="M15.5 7l5 5-5 5" /></LineIcon>;
+        const Lightning = (p) => <LineIcon {...p}><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" /></LineIcon>;
+        const Sparkle = (p) => <LineIcon {...p}><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z" fill="currentColor" /><path d="M19 17.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" fill="currentColor" /></LineIcon>;
+        const EnvelopeGlyph = (p) => <LineIcon size={18} {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.8 6.8l8.2 6.2 8.2-6.2" /></LineIcon>;
+        const ReactGlyph = () => (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#61DAFB" strokeWidth="1.2" aria-hidden="true">
+                <circle cx="12" cy="12" r="1.9" fill="#61DAFB" stroke="none" />
+                <ellipse cx="12" cy="12" rx="10" ry="4" />
+                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" />
+                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" />
+            </svg>
+        );
+        const TailwindGlyph = () => (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="#38BDF8" aria-hidden="true">
+                <path d="M12 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.3.74 1.9 1.35.98 1 2.1 2.15 4.6 2.15 2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.3-.74-1.9-1.35C15.62 7.15 14.5 6 12 6zm-5 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.3.74 1.9 1.35C8.38 16.85 9.5 18 12 18c2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.3-.74-1.9-1.35C10.62 13.15 9.5 12 7 12z" />
+            </svg>
+        );
+        const FramerGlyph = () => (
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="#fff" aria-hidden="true">
+                <path d="M5 3h14v6.5h-7zM5 9.5h7l7 6.5H12v6.5L5 16z" />
+            </svg>
+        );
+
 
         const HOVERABLE = 'a, button, input, textarea, .group, .cursor-pointer';
 
@@ -159,7 +193,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
                 // Browser UI (mobile address bar) should match the page.
                 const meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', resolved === 'dark' ? '#121211' : '#F4F4F2');
+                if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0B0C' : '#F3F3F5');
             }, [choice, resolved]);
 
             const select = (next) => {
@@ -177,7 +211,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
         // Segmented control, built like the Short / Full switch on the case
         // studies so it reads as part of the same system.
-        const ThemeSwitch = ({ choice, onSelect, className = '' }) => {
+        const ThemeSwitch = ({ choice, onSelect, className = '', compact = false }) => {
             const options = [
                 { value: 'system', label: 'System', Icon: Monitor },
                 { value: 'light', label: 'Light', Icon: Sun },
@@ -186,11 +220,11 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             return (
                 <div className={className}>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted mb-3">Theme</p>
+                    {!compact && <p className="label mb-3">Theme</p>}
                     <div
                         role="group"
                         aria-label="Colour theme"
-                        className="inline-flex border border-rule divide-x divide-rule"
+                        className="inline-flex items-center gap-0.5 rounded-full bg-sunk p-1"
                     >
                         {options.map(({ value, label, Icon }) => {
                             const active = choice === value;
@@ -201,8 +235,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     onClick={() => onSelect(value)}
                                     aria-pressed={active}
                                     title={label}
-                                    className={`flex items-center justify-center px-3 py-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active
-                                        ? 'bg-inverse text-on-inverse'
+                                    className={`flex items-center justify-center w-7 h-7 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active
+                                        ? 'bg-surface text-ink shadow-sm'
                                         : 'text-muted hover:text-ink'
                                         }`}
                                 >
@@ -324,7 +358,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         // of a second after the first.
         const staggerMs = (delay) => Math.min(delay, 160);
 
-        const Reveal = ({ children, delay = 0 }) => {
+        const Reveal = ({ children, delay = 0, className = '' }) => {
             const [ref, phase] = useReveal();
             const shown = phase !== 'pending';
             const animated = phase === 'animate';
@@ -332,7 +366,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             return (
                 <div
                     ref={ref}
-                    className={`transform ${animated ? 'transition-all duration-500' : ''} ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
+                    className={`transform ${animated ? 'transition-all duration-500' : ''} ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'} ${className}`}
                     style={animated ? { transitionDelay: `${staggerMs(delay)}ms` } : undefined}
                 >
                     {children}
@@ -528,9 +562,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         // that keep five very different chapters reading as one story.
         const ChapterMark = ({ n, title, className = '' }) => (
             <Rise className={className}>
-                <div className="flex items-baseline justify-between gap-6 border-t border-ink pt-4">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink">{n}</span>
-                    <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-muted">{title}</span>
+                <div className="flex items-center gap-4">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink shrink-0">
+                        <span className="grid place-items-center min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style={{ background: 'var(--tone, var(--inverse))', color: 'var(--tone-on, var(--on-inverse))' }}>{n}</span>
+                        {title}
+                    </span>
+                    <span aria-hidden="true" className="flex-1 h-px bg-rule"></span>
                 </div>
             </Rise>
         );
@@ -1128,108 +1165,82 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             ];
 
             return (
-                <div className="min-h-screen bg-ground">
-                    {/* Header */}
-                    <div className="p-8 md:p-12 lg:p-20 border-b border-rule bg-surface">
-                        <button
-                            onClick={onBack}
-                            className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted mb-8 hover:text-ink transition-colors"
-                        >
-                            <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
-                            Back to Home
-                        </button>
+                <div className="min-h-screen pb-6">
+                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                        <header className="pt-8 md:pt-14 pb-12 md:pb-16">
+                            <button onClick={onBack} className="pill-btn pill-btn-ghost !py-2 !px-4 !text-sm mb-12 group">
+                                <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
+                                Back to Home
+                            </button>
+                            <Reveal>
+                                <p className="label mb-5">Product Designer • Fintech • AI • Web3</p>
+                                <h1 className="text-6xl md:text-8xl font-bold tracking-[-0.045em] leading-none mb-10">Resume</h1>
+                                <p className="text-2xl md:text-[32px] leading-[1.3] font-semibold tracking-[-0.02em] text-faint max-w-4xl">
+                                    <span className="text-ink">Product Designer with 4+ years of experience designing fintech, AI, SaaS, and Web3 products from concept to launch.</span>{' '}
+                                    I partner with founders and engineers to transform complex ideas into intuitive digital experiences across web and mobile, with expertise in product strategy, UX design, design systems, and AI-assisted product development.
+                                </p>
+                            </Reveal>
+                        </header>
 
-                        <Reveal>
-                            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter mb-4">Resume</h1>
-                            <p className="font-mono text-xs text-muted uppercase tracking-widest mb-8">
-                                // Product Designer • Fintech • AI • Web3
-                            </p>
-                            <p className="text-xl md:text-2xl text-body max-w-3xl leading-relaxed">
-                                Product Designer with 4+ years of experience designing fintech, AI, SaaS, and Web3 products from concept to launch. I partner with founders and engineers to transform complex ideas into intuitive digital experiences across web and mobile, with expertise in product strategy, UX design, design systems, and AI-assisted product development.
-                            </p>
-                        </Reveal>
-                    </div>
-
-                    <section className="p-8 md:p-12 lg:p-20 border-b border-rule">
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
-                            <div className="md:col-span-4">
-                                <Reveal>
-                                    <h3 className="text-2xl font-bold mb-6">Experience</h3>
-                                </Reveal>
-                            </div>
-                            <div className="md:col-span-8 space-y-16">
-                                {experiences.map((exp, i) => (
-                                    <Reveal key={i} delay={i * 50}>
-                                        <div>
-                                            <div className="flex flex-col md:flex-row md:justify-between md:items-baseline mb-2">
-                                                <h4 className="text-2xl font-bold">{exp.company}</h4>
-                                                <span className="font-mono text-sm text-muted">{exp.period}</span>
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                            <section className="card p-5 md:p-8 lg:col-span-8">
+                                <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.025em] mb-6 px-1">Experience</h2>
+                                <div className="space-y-3">
+                                    {experiences.map((exp, i) => (
+                                        <Reveal key={i} delay={i * 50}>
+                                            <div className="card-sunk p-5 md:p-7">
+                                                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 mb-1">
+                                                    <h3 className="text-xl md:text-2xl font-semibold tracking-[-0.02em]">{exp.company}</h3>
+                                                    <span className="font-mono text-[13px] text-muted whitespace-nowrap">{exp.period}</span>
+                                                </div>
+                                                <div className="flex flex-wrap items-center gap-2 mb-5">
+                                                    <span className="text-[15px] text-body-strong">{exp.role}</span>
+                                                    {exp.note && <span className="chip !py-0.5 !text-[12px]">{exp.note}</span>}
+                                                </div>
+                                                <ul className="space-y-2.5">
+                                                    {exp.points.map((point, p) => (
+                                                        <li key={p} className="flex items-start gap-3 text-[16px] text-body leading-relaxed">
+                                                            <span className="w-1.5 h-1.5 bg-[color:var(--accent)] rounded-full mt-[10px] shrink-0"></span>
+                                                            <span>{point}</span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
                                             </div>
-                                            <div className="flex justify-between items-center mb-4">
-                                                <p className="font-mono text-xs text-ink uppercase tracking-wide">// {exp.role}</p>
-                                                {exp.note && <span className="font-mono text-xs text-faint">{exp.note}</span>}
+                                        </Reveal>
+                                    ))}
+                                </div>
+                            </section>
+
+                            <div className="lg:col-span-4 grid gap-5 lg:sticky lg:top-24">
+                                <section className="card p-6 md:p-8">
+                                    <h2 className="text-2xl font-semibold tracking-[-0.025em] mb-6">Skills</h2>
+                                    <div className="space-y-6">
+                                        {skillGroups.map((group) => (
+                                            <div key={group.label}>
+                                                <h3 className="label mb-3">{group.label}</h3>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {group.items.map((skill) => (
+                                                        <span key={skill} className="chip !bg-sunk !shadow-none">{skill}</span>
+                                                    ))}
+                                                </div>
                                             </div>
-                                            <ul className="space-y-3 max-w-2xl">
-                                                {exp.points.map((point, p) => (
-                                                    <li key={p} className="flex items-start gap-3 text-lg text-body leading-relaxed">
-                                                        <div className="w-1.5 h-1.5 bg-ink rounded-full mt-3 shrink-0"></div>
-                                                        <span>{point}</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        </div>
-                                    </Reveal>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
+                                        ))}
+                                    </div>
+                                </section>
 
-                    <section className="p-8 md:p-12 lg:p-20 border-b border-rule bg-surface">
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
-                            <div className="md:col-span-4">
-                                <Reveal>
-                                    <h3 className="text-2xl font-bold mb-6">Skills</h3>
-                                </Reveal>
-                            </div>
-                            <div className="md:col-span-8 space-y-8">
-                                {skillGroups.map((group, i) => (
-                                    <Reveal key={group.label} delay={i * 50}>
-                                        <div>
-                                            <h4 className="font-mono text-xs text-ink uppercase tracking-wide mb-3">// {group.label}</h4>
-                                            <div className="flex flex-wrap gap-2">
-                                                {group.items.map((skill) => (
-                                                    <span key={skill} className="px-3 py-1 bg-ground border border-rule text-sm text-body rounded-full">{skill}</span>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </Reveal>
-                                ))}
-                            </div>
-                        </div>
-                    </section>
+                                <section className="card p-6 md:p-8">
+                                    <h2 className="label mb-4">Education</h2>
+                                    <h3 className="text-xl font-semibold tracking-[-0.02em]">Caleb University</h3>
+                                    <p className="text-[15px] text-muted mt-1">B.Sc. Computer Science</p>
+                                </section>
 
-                    <section className="p-8 md:p-12 lg:p-20 border-b border-rule">
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
-                            <div className="md:col-span-4">
-                                <Reveal>
-                                    <h3 className="text-2xl font-bold mb-6">Education</h3>
-                                </Reveal>
+                                <section data-surface="inverse" className="rounded-[28px] bg-[#111113] text-ink p-6 md:p-8">
+                                    <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.025em] mb-6">Want a PDF version?</h2>
+                                    <a href="/assets/Praise%20Akinde%20Resume.pdf" download="Praise_Akinde_Resume.pdf" className="pill-btn bg-white text-[#111113]">
+                                        <DownloadSimple size={16} /> Download Resume
+                                    </a>
+                                </section>
                             </div>
-                            <div className="md:col-span-8">
-                                <Reveal>
-                                    <h4 className="text-2xl font-bold mb-2">Caleb University</h4>
-                                    <p className="font-mono text-xs text-ink uppercase tracking-wide">// B.Sc. Computer Science</p>
-                                </Reveal>
-                            </div>
-                        </div>
-                    </section>
-
-                    <div data-surface="inverse" className="p-20 bg-panel text-ink">
-                        <div className="flex flex-col items-center justify-center text-center">
-                            <h2 className="text-4xl md:text-5xl font-bold tracking-tighter mb-8">Want a PDF version?</h2>
-                            <a href="/assets/Praise%20Akinde%20Resume.pdf" download="Praise_Akinde_Resume.pdf" className="bg-inverse text-on-inverse px-8 py-4 font-bold text-sm tracking-widest uppercase hover:opacity-90 transition-colors inline-flex items-center gap-2">
-                                <DownloadSimple size={16} /> Download Resume
-                            </a>
                         </div>
                     </div>
                 </div>
@@ -1246,10 +1257,19 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             if (!project) return null;
 
+            const sectionCard = (eyebrow, title, children, tinted = false) => (
+                <Reveal>
+                    <section className={`rounded-[28px] p-6 md:p-10 ${tinted ? '' : 'card'}`} style={tinted ? { background: 'var(--tone-soft)' } : undefined}>
+                        <p className="label mb-3" style={tinted ? { color: 'var(--tone-ink)' } : undefined}>{eyebrow}</p>
+                        <h2 className="text-2xl md:text-4xl font-semibold tracking-[-0.03em] mb-6 text-ink">{title}</h2>
+                        {children}
+                    </section>
+                </Reveal>
+            );
+
             return (
-                <div className="min-h-screen bg-ground">
-                    {/* Navigation Bar (Sticky for Case Study) */}
-                    <div className="sticky top-0 z-40 bg-ground/90 backdrop-blur border-b border-rule px-6 py-4 flex justify-between items-center">
+                <div className={`min-h-screen bg-ground tone-${project.id}`}>
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors"
@@ -1257,158 +1277,116 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                             <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                             Back to Works
                         </button>
-                        <span className="font-bold text-sm tracking-tight hidden md:block">{project.title}</span>
-                        <div className="w-10"></div> {/* Spacer for balance */}
+                        <span className="font-bold text-sm tracking-tight hidden md:block pr-3">{project.title}</span>
                     </div>
 
-                    {/* Header Section (Redesigned for Left Alignment & Integrated Meta) */}
-                    <div className="px-6 py-20 md:py-24 max-w-7xl mx-auto">
-                        <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
-                            {/* Title & Desc Column */}
-                            <div className="md:col-span-8">
-                                <Reveal>
-                                    <h1 className="text-6xl md:text-7xl lg:text-8xl font-bold tracking-tighter mb-8 text-ink leading-[0.9]">
-                                        {project.title}
-                                    </h1>
-                                    <p className="text-xl md:text-2xl text-body leading-relaxed max-w-2xl">
-                                        {project.desc}
-                                    </p>
-                                    {project.prototypeLink && (
-                                        <a
-                                            href={project.prototypeLink}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-2 mt-8 px-8 py-4 bg-inverse text-on-inverse font-bold text-sm tracking-widest uppercase hover:opacity-90 transition-colors"
-                                        >
-                                            {project.linkLabel || "View Prototype"} <ArrowUpRight size={16} />
-                                        </a>
-                                    )}
-                                </Reveal>
-                            </div>
-                        </div>
-
-                        {/* Meta Data Row */}
-                        <div className="mt-16 border-t border-b border-rule py-8">
-                            <Reveal delay={100}>
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-                                    <div>
-                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Role</span>
-                                        <span className="font-medium text-sm md:text-base">{project.role}</span>
-                                    </div>
-                                    <div>
-                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Year</span>
-                                        <span className="font-medium text-sm md:text-base">{project.year}</span>
-                                    </div>
-                                    <div>
-                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Client</span>
-                                        <span className="font-medium text-sm md:text-base">{project.client}</span>
-                                    </div>
-                                    <div>
-                                        <span className="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Timeline</span>
-                                        <span className="font-medium text-sm md:text-base">{project.timeline}</span>
-                                    </div>
-                                </div>
-                            </Reveal>
-                        </div>
-                    </div>
-
-                    {/* Hero Image */}
-                    <Reveal delay={200}>
-                        <div className="w-full px-6 md:px-12 mb-24">
-                            <div className="w-full max-w-5xl mx-auto aspect-video rounded-xl overflow-hidden shadow-sm border border-rule">
-                                <img src={project.image} alt={project.title} className="w-full h-full object-cover" />
-                            </div>
-                        </div>
-                    </Reveal>
-
-                    {/* Content Section: Overview */}
-                    <section className="px-6 mb-24">
-                        <div className="max-w-3xl mx-auto">
+                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                        {/* Header */}
+                        <header className="pt-14 md:pt-20 pb-10 md:pb-14">
                             <Reveal>
-                                <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block">// Overview</span>
-                                <h3 className="text-3xl font-bold mb-8 text-ink">The Context</h3>
-                                <p className="text-lg md:text-xl text-body-strong leading-relaxed">
-                                    {project.longDesc}
+                                <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[13px] font-semibold mb-8" style={{ background: 'var(--tone-soft)', color: 'var(--tone-ink)' }}>
+                                    <span className="w-2 h-2 rounded-full" style={{ background: 'var(--tone)' }}></span>
+                                    {project.client}
+                                </span>
+                                <h1 className="text-6xl md:text-8xl font-bold tracking-[-0.045em] mb-8 text-ink leading-[0.95]">
+                                    {project.title}
+                                </h1>
+                                <p className="text-2xl md:text-[30px] font-semibold tracking-[-0.02em] text-faint leading-[1.3] max-w-3xl">
+                                    {project.desc}
                                 </p>
-                            </Reveal>
-                        </div>
-                    </section>
-
-                    {/* Content Section: Challenge */}
-                    <section className="px-6 mb-24 bg-surface py-24 border-y border-rule">
-                        <div className="max-w-3xl mx-auto">
-                            <Reveal>
-                                <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block">// The Challenge</span>
-                                <h3 className="text-3xl font-bold mb-8 text-ink">Defining the Problem</h3>
-                                <p className="text-lg md:text-xl text-body-strong leading-relaxed">
-                                    {project.challenge}
-                                </p>
-                            </Reveal>
-                        </div>
-                    </section>
-
-                    {/* Content Section: Solution */}
-                    <section className="px-6 mb-24">
-                        <div className="max-w-3xl mx-auto">
-                            <Reveal>
-                                <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block">// The Solution</span>
-                                <h3 className="text-3xl font-bold mb-8 text-ink">Crafting the Experience</h3>
-                                <p className="text-lg md:text-xl text-body-strong leading-relaxed mb-8">
-                                    {project.solution}
-                                </p>
-                                {/* Only real points. This used to fall back to three
-                                    generic bullets when a project had none, which
-                                    invented claims the work never made, including a
-                                    WCAG conformance level. */}
-                                {project.solutionPoints && project.solutionPoints.length > 0 && (
-                                    <ul className="space-y-4">
-                                        {project.solutionPoints.map((point, index) => (
-                                            <li key={index} className="flex items-start gap-3 text-body-strong">
-                                                <div className="w-1.5 h-1.5 bg-ink rounded-full mt-2.5"></div>
-                                                <span>{point}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
+                                {project.prototypeLink && (
+                                    <a
+                                        href={project.prototypeLink}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="pill-btn pill-btn-solid mt-8"
+                                    >
+                                        {project.linkLabel || "View Prototype"} <ArrowUpRight size={16} />
+                                    </a>
                                 )}
                             </Reveal>
+
+                            {/* Meta */}
+                            <Reveal delay={100}>
+                                <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    {[['Role', project.role], ['Year', project.year], ['Client', project.client], ['Timeline', project.timeline]].map(([k, v]) => (
+                                        <div key={k} className="card p-5">
+                                            <span className="label block mb-2">{k}</span>
+                                            <span className="font-medium text-[15px] text-ink">{v}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </Reveal>
+                        </header>
+
+                        {/* Hero Image */}
+                        <Reveal delay={200}>
+                            <div className="rounded-[32px] overflow-hidden mb-16 md:mb-20 bg-sunk shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]">
+                                <img src={project.image} alt={project.title} className="w-full h-auto" />
+                            </div>
+                        </Reveal>
+
+                        <div className="max-w-4xl mx-auto grid gap-5 mb-16 md:mb-20">
+                            {sectionCard('Overview', 'The Context', (
+                                <p className="text-lg md:text-xl text-body-strong leading-relaxed">{project.longDesc}</p>
+                            ))}
+                            {sectionCard('The Challenge', 'Defining the Problem', (
+                                <p className="text-lg md:text-xl text-body-strong leading-relaxed">{project.challenge}</p>
+                            ))}
+                            {sectionCard('The Solution', 'Crafting the Experience', (
+                                <>
+                                    <p className="text-lg md:text-xl text-body-strong leading-relaxed mb-8">{project.solution}</p>
+                                    {/* Only real points. This used to fall back to three
+                                        generic bullets when a project had none, which
+                                        invented claims the work never made. */}
+                                    {project.solutionPoints && project.solutionPoints.length > 0 && (
+                                        <ul className="grid sm:grid-cols-2 gap-3">
+                                            {project.solutionPoints.map((point, index) => (
+                                                <li key={index} className="card-sunk flex items-start gap-3 p-4 text-[15px] text-body-strong leading-relaxed">
+                                                    <CheckCircle size={20} className="shrink-0 mt-0.5 text-[color:var(--tone)]" />
+                                                    <span>{point}</span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </>
+                            ))}
                         </div>
-                    </section>
 
-                    {/* NEW: Product Surfaces Tabbed Section */}
-                    {project.surfaces && (
-                        <section className="px-6 md:px-12 mb-24">
+                        {/* Product surfaces, as tabs */}
+                        {project.surfaces && (
                             <Reveal>
-                                <div className="max-w-5xl mx-auto">
-                                    <span className="font-mono text-xs text-muted uppercase tracking-widest mb-8 block text-center">// Product Surfaces</span>
-
-                                    {/* Tabs */}
-                                    <div className="flex flex-wrap justify-center gap-4 mb-12">
-                                        {project.surfaces.map((surface, index) => (
-                                            <button
-                                                key={surface.id}
-                                                onClick={() => setActiveTab(index)}
-                                                className={`px-6 py-3 rounded-full text-sm font-bold tracking-wide transition-all ${activeTab === index
-                                                    ? 'bg-inverse text-on-inverse shadow-md'
-                                                    : 'bg-surface text-muted border border-rule hover:border-ink hover:text-ink'
-                                                    }`}
-                                            >
-                                                {surface.label}
-                                            </button>
-                                        ))}
+                                <div className="mb-16 md:mb-20">
+                                    <p className="label mb-6 text-center">Product Surfaces</p>
+                                    <div className="flex justify-center mb-8">
+                                        <div className="inline-flex flex-wrap justify-center gap-1 rounded-full bg-sunk p-1">
+                                            {project.surfaces.map((surface, index) => (
+                                                <button
+                                                    key={surface.id}
+                                                    onClick={() => setActiveTab(index)}
+                                                    className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${activeTab === index
+                                                        ? 'shadow-sm'
+                                                        : 'text-muted hover:text-ink'
+                                                        }`}
+                                                    style={activeTab === index ? { background: 'var(--tone)', color: 'var(--tone-on)' } : undefined}
+                                                >
+                                                    {surface.label}
+                                                </button>
+                                            ))}
+                                        </div>
                                     </div>
 
-                                    {/* Tab Content */}
-                                    <div className="bg-surface p-8 md:p-12 border border-rule rounded-xl shadow-sm">
+                                    <div className="card p-5 md:p-10">
                                         <div className="mb-8 text-center max-w-2xl mx-auto">
-                                            <h4 className="text-2xl font-bold mb-4">{project.surfaces[activeTab].label}</h4>
+                                            <h3 className="text-2xl md:text-3xl font-semibold tracking-[-0.025em] mb-3">{project.surfaces[activeTab].label}</h3>
                                             <p className="text-body leading-relaxed">
                                                 {project.surfaces[activeTab].summary}
                                             </p>
                                         </div>
 
-                                        <div className="grid grid-cols-1 gap-8">
+                                        <div className="grid grid-cols-1 gap-5">
                                             {project.surfaces[activeTab].images.map((imgUrl, i) => (
-                                                <div key={i} className="w-full rounded-lg overflow-hidden border border-rule shadow-sm">
+                                                <div key={i} className="w-full rounded-[20px] overflow-hidden bg-sunk">
                                                     <img src={imgUrl} alt={`${project.surfaces[activeTab].label} view ${i + 1}`} className="w-full h-auto" />
                                                 </div>
                                             ))}
@@ -1416,45 +1394,36 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     </div>
                                 </div>
                             </Reveal>
-                        </section>
-                    )}
+                        )}
 
-                    {/* Standard Gallery (Fallback if no surfaces) */}
-                    {!project.surfaces && (
-                        <section className="px-6 md:px-12 mb-32">
-                            <Reveal delay={200}>
-                                <div className="max-w-6xl mx-auto grid grid-cols-1 gap-8">
-                                    {project.gallery.map((img, i) => (
-                                        <div key={i}>
-                                            <img src={img} alt={`${project.title} design showcase - view ${i + 1}`} className="w-full h-auto rounded-lg shadow-sm border border-rule" />
-                                            <p className="text-center font-mono text-xs text-muted mt-4">Fig {i + 1}. Design output.</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </Reveal>
-                        </section>
-                    )}
-
-                    {/* Impact / Outcomes - Only shown if available */}
-                    {/* Impact / Outcomes - Only shown if available */}
-                    {project.impact && (
-                        <section className="px-6 mb-24">
-                            <div className="max-w-3xl mx-auto">
-                                <Reveal>
-                                    <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block">// Outcome</span>
-                                    <h3 className="text-3xl font-bold mb-8 text-ink">Design Impact</h3>
-                                    <p className="text-lg md:text-xl text-body-strong leading-relaxed">
-                                        {project.impact}
-                                    </p>
-                                </Reveal>
+                        {/* Standard gallery (if no surfaces) */}
+                        {!project.surfaces && project.gallery.length > 0 && (
+                            <div className="grid grid-cols-1 gap-6 mb-16 md:mb-20">
+                                {project.gallery.map((img, i) => (
+                                    <Reveal key={i}>
+                                        <figure className="m-0">
+                                            <img src={img} alt={`${project.title} design showcase - view ${i + 1}`} className="w-full h-auto rounded-[24px] bg-sunk" />
+                                            <figcaption className="text-center text-[13px] text-muted mt-3">Fig {i + 1}. Design output.</figcaption>
+                                        </figure>
+                                    </Reveal>
+                                ))}
                             </div>
-                        </section>
-                    )}
+                        )}
+
+                        {/* Outcome */}
+                        {project.impact && (
+                            <div className="max-w-4xl mx-auto mb-10">
+                                {sectionCard('Outcome', 'Design Impact', (
+                                    <p className="text-lg md:text-xl text-body-strong leading-relaxed">{project.impact}</p>
+                                ), true)}
+                            </div>
+                        )}
+                    </div>
 
                     {/* Next Project Footer */}
                     <button data-surface="inverse"
                         onClick={onNext}
-                        className="w-full text-left p-12 md:p-20 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"
+                        className="w-full text-left p-10 md:p-16 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"
                     >
                         <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-on-inverse transition-colors">Next Project</span>
                         <div className="flex items-center justify-between">
@@ -1479,12 +1448,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
         const StudyStatus = ({ kind }) => {
             const styles = {
-                live: 'bg-inverse text-on-inverse border-inverse',
-                designed: 'bg-transparent text-ink border-ink',
-                prototyped: 'bg-transparent text-body-strong border-rule-strong',
-                building: 'bg-transparent text-muted border-rule',
-                next: 'bg-transparent text-faint border-rule border-dashed',
-                future: 'bg-transparent text-faint border-rule border-dashed'
+                live: 'bg-[#E3F6EC] text-[#0B7A4B]',
+                designed: 'bg-inverse text-on-inverse',
+                prototyped: 'bg-sunk text-body-strong',
+                building: 'bg-sunk text-muted',
+                next: 'bg-transparent text-muted ring-1 ring-rule-strong',
+                future: 'bg-transparent text-faint ring-1 ring-rule'
             };
             const labels = {
                 live: 'Live',
@@ -1495,7 +1464,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                 future: 'Future'
             };
             return (
-                <span className={`shrink-0 border px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] ${styles[kind]}`}>
+                <span className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${styles[kind]}`}>
+                    {kind === 'live' && <span className="w-1.5 h-1.5 rounded-full bg-[#30B566] motion-safe:animate-pulse"></span>}
                     {labels[kind]}
                 </span>
             );
@@ -1508,7 +1478,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             <Reveal>
                 <figure className={`m-0 ${className}`}>
                     <div
-                        className="w-full bg-sunk border border-dashed border-rule-strong flex items-center justify-center"
+                        className="w-full bg-sunk rounded-[20px] border border-dashed border-rule-strong flex items-center justify-center"
                         style={{ aspectRatio: ratio }}
                     >
                         <div className="text-center px-6 py-8 max-w-md">
@@ -1526,7 +1496,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         const StudyLink = ({ href, label, hint, secondary = false }) => {
             if (!href) {
                 return (
-                    <div className="inline-flex flex-col gap-1 border border-dashed border-rule-strong bg-sunk px-6 py-4">
+                    <div className="inline-flex flex-col gap-1 rounded-2xl border border-dashed border-rule-strong bg-sunk px-6 py-4">
                         <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted">Link: add URL in EWAVE_LINKS</span>
                         <span className="text-sm font-bold tracking-tight text-ink">{label}</span>
                     </div>
@@ -1539,12 +1509,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         target="_blank"
                         rel="noopener noreferrer"
                         className={secondary
-                            ? "inline-flex items-center gap-2 border border-ink text-ink px-8 py-4 font-bold text-sm tracking-widest uppercase hover:bg-inverse hover:text-on-inverse transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                            : "inline-flex items-center gap-2 bg-inverse text-on-inverse px-8 py-4 font-bold text-sm tracking-widest uppercase hover:opacity-90 transition-colors"}
+                            ? "pill-btn pill-btn-ghost focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
+                            : "pill-btn pill-btn-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"}
                     >
                         {label} <ArrowUpRight size={16} />
                     </a>
-                    {hint && <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">{hint}</span>}
+                    {hint && <span className="text-[13px] text-muted pl-2">{hint}</span>}
                 </div>
             );
         };
@@ -1569,7 +1539,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             return (
                 <button
                     onClick={jump}
-                    className="group inline-flex items-center gap-1.5 border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted hover:border-ink hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring transition-colors"
+                    className="group chip hover:!text-ink hover:!shadow-[0_0_0_1px_var(--rule-strong)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring transition-shadow"
                 >
                     {children}
                     <ArrowDownRight size={11} className="opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -1591,7 +1561,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             <ul className="space-y-4">
                 {items.map((item, i) => (
                     <li key={i} className="flex items-start gap-3 text-lg text-body-strong leading-relaxed">
-                        <div className="w-1.5 h-1.5 bg-ink rounded-full mt-3 shrink-0"></div>
+                        <div className="w-2 h-2 rounded-full mt-[11px] shrink-0" style={{ background: 'var(--tone, var(--ink))' }}></div>
                         <span>{item}</span>
                     </li>
                 ))}
@@ -1601,13 +1571,13 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         const StudyMetrics = ({ items, className = '' }) => (
             <Reveal>
                 {/* Four metrics sit 4-across so the row never ends in an orphan;
-                    anything else falls back to thirds. */}
-                <div className={`grid grid-cols-2 ${items.length % 4 === 0 ? 'md:grid-cols-4' : 'md:grid-cols-3'} border-t border-l border-rule ${className}`}>
+                    anything else falls back to thirds. Each one is its own card. */}
+                <div className={`grid grid-cols-2 ${items.length % 4 === 0 ? 'md:grid-cols-4' : 'md:grid-cols-3'} gap-3 ${className}`}>
                     {items.map((m) => (
-                        <div key={m.label} className="border-r border-b border-rule p-5 md:p-6">
-                            <div className="text-2xl md:text-4xl font-bold tracking-tighter text-ink tabular-nums">{m.val}</div>
-                            <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted mt-2">{m.label}</div>
-                            {m.note && <div className="font-mono text-[10px] text-faint mt-1">{m.note}</div>}
+                        <div key={m.label} className="card p-5 md:p-6">
+                            <div className="text-3xl md:text-[44px] font-medium tracking-[-0.04em] leading-none text-ink tabular-nums">{m.val}</div>
+                            <div className="text-[13px] text-muted mt-3 leading-snug">{m.label}</div>
+                            {m.note && <div className="font-mono text-[11px] text-faint mt-1">{m.note}</div>}
                         </div>
                     ))}
                 </div>
@@ -2367,7 +2337,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         // version never requires scrolling. Real anchors, so middle-click and
         // "copy link address" behave.
         const EwaveVersionSwitch = ({ variant, variantHref, onSwitch }) => (
-            <div className="flex items-center border border-rule bg-surface" role="group" aria-label="Case study length">
+            <div className="flex items-center rounded-full bg-sunk p-1" role="group" aria-label="Case study length">
                 {[['short', 'Short'], ['full', 'Full']].map(([value, label]) => {
                     const active = variant === value;
                     return (
@@ -2380,7 +2350,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                 event.preventDefault();
                                 if (!active) onSwitch(value);
                             }}
-                            className={`px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active ? 'bg-inverse text-on-inverse' : 'text-muted hover:text-ink'}`}
+                            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
                         >
                             {label}
                         </a>
@@ -3386,8 +3356,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const isFull = variant === 'full';
 
             return (
-                <div className="min-h-screen bg-ground">
-                    <div className="sticky top-0 z-40 bg-ground/90 backdrop-blur border-b border-rule px-4 sm:px-6 py-3 flex justify-between items-center gap-4">
+                <div className="min-h-screen bg-ground tone-ewave">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -4617,8 +4587,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
         // Shared chrome, identical in behaviour to Ewave's.
         const MindWellCaseStudy = ({ variant = 'short', onBack, onNext, onSwitchVariant, variantHref }) => (
-            <div className="min-h-screen bg-ground">
-                <div className="sticky top-0 z-40 bg-ground/90 backdrop-blur border-b border-rule px-4 sm:px-6 py-3 flex justify-between items-center gap-4">
+            <div className="min-h-screen bg-ground tone-mindwell">
+                <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                     <button
                         onClick={onBack}
                         className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -6066,8 +6036,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const isFull = variant === 'full';
 
             return (
-                <div className="min-h-screen bg-ground">
-                    <div className="sticky top-0 z-40 bg-ground/90 backdrop-blur border-b border-rule px-4 sm:px-6 py-3 flex justify-between items-center gap-4">
+                <div className="min-h-screen bg-ground tone-aurevia">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -6530,115 +6500,133 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             const currentProjectData = projects.find(p => p.id === currentView);
 
+            const onWorkRoute = route.name === 'work';
+            const navItems = ['Work', 'Resume', 'About', 'Writing', 'Contact'];
+            const isNavActive = (key) => {
+                const isCurrentPage = (key === 'about' || key === 'resume') && route.name === key;
+                return isCurrentPage || (activeSection === key && route.name === 'home');
+            };
+
+            // Company -> project tone, so a testimonial wears the colour of
+            // the work it talks about.
+            const toneForCompany = (company) => ({
+                Ewave: 'tone-ewave',
+                SwiftConnect: 'tone-swiftconnect'
+            }[company] || 'tone-neutral');
+
+            const socials = [
+                { href: 'https://www.linkedin.com/in/akindepraise/', label: 'LinkedIn', Icon: LinkedinLogo, bg: '#0A66C2' },
+                { href: 'https://x.com/akindepraise_', label: 'X', Icon: XLogo, bg: '#111111' },
+                { href: 'https://www.behance.net/akindepraise_', label: 'Behance', Icon: BehanceLogo, bg: '#1769FF' },
+                { href: 'https://dribbble.com/akindepraise_', label: 'Dribbble', Icon: DribbbleLogo, bg: '#EA4C89' },
+                { href: 'https://www.tiktok.com/@akindepraise_', label: 'TikTok', Icon: TiktokLogo, bg: '#1D1D1F' },
+                { href: 'https://t.me/madebychosen1', label: 'Telegram', Icon: TelegramLogo, bg: '#26A5E4' }
+            ];
+
             return (
-                <div className="min-h-screen flex flex-col md:flex-row">
+                <div className="min-h-screen">
                     <CustomCursor />
 
                     <a
                         href="#main"
-                        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-inverse focus:text-on-inverse focus:px-4 focus:py-2 focus:font-mono focus:text-xs focus:uppercase focus:tracking-widest"
+                        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-inverse focus:text-on-inverse focus:px-4 focus:py-2 focus:rounded-full focus:text-sm"
                     >
                         Skip to content
                     </a>
 
-                    {/* MOBILE NAV */}
-                    <div className="lg:hidden fixed top-0 w-full bg-ground/90 backdrop-blur z-50 border-b border-rule px-6 py-4 flex justify-between items-center transition-all duration-300">
-                        <a
-                            {...linkProps({ name: 'home' })}
-                            className="font-bold tracking-tight text-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
-                        >
-                            PRAISE A.
-                        </a>
-                        <button
-                            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                            className="p-2 -mr-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
-                            aria-expanded={mobileMenuOpen}
-                            aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
-                        >
-                            {mobileMenuOpen ? <X size={24} /> : <List size={24} />}
-                        </button>
-                    </div>
+                    {/* FLOATING PILL NAV
+                        One bar for every breakpoint. Case studies carry their
+                        own floating bar (back, title, length), so this one
+                        steps aside there rather than stacking two headers. */}
+                    {!onWorkRoute && (
+                        <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
+                            <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-surface/85 backdrop-blur-xl shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] ring-1 ring-rule p-1.5">
+                                <a
+                                    {...linkProps({ name: 'home' })}
+                                    aria-label="Praise Akinde, home"
+                                    className="flex items-center gap-2.5 rounded-full pr-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
+                                >
+                                    <img
+                                        src="/assets/about/story-closing-portrait-sm.jpg"
+                                        alt=""
+                                        width="34"
+                                        height="34"
+                                        className="w-[34px] h-[34px] rounded-full object-cover object-top no-dim"
+                                    />
+                                    <span className="hidden sm:inline text-sm font-semibold tracking-tight">Praise Akinde</span>
+                                </a>
 
-                    {/* MOBILE MENU */}
-                    <div className={`fixed inset-0 z-40 bg-ground pt-24 px-6 lg:hidden transition-transform duration-500 ease-in-out ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0 pointer-events-none'}`}>
-                        <nav className="flex flex-col gap-8" aria-label="Main">
-                            {['Work', 'Resume', 'About', 'Writing', 'Contact'].map((item) => (
+                                <nav className="hidden md:flex items-center gap-0.5" aria-label="Main">
+                                    {navItems.map((item) => {
+                                        const key = item.toLowerCase();
+                                        const active = isNavActive(key);
+                                        const isCurrentPage = (key === 'about' || key === 'resume') && route.name === key;
+                                        return (
+                                            <a
+                                                key={item}
+                                                href={navHref(item)}
+                                                onClick={(event) => handleNavClick(key, event)}
+                                                aria-current={isCurrentPage ? 'page' : undefined}
+                                                {...(item === 'Writing' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                                className={`inline-flex items-center gap-1 rounded-full px-3.5 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active ? 'bg-inverse text-on-inverse' : 'text-muted hover:text-ink hover:bg-sunk'}`}
+                                            >
+                                                {item}
+                                                {item === 'Writing' && <ArrowUpRight size={11} className="opacity-60" />}
+                                            </a>
+                                        );
+                                    })}
+                                </nav>
+
+                                <span aria-hidden="true" className="hidden md:block w-px h-5 bg-rule mx-1.5"></span>
+
+                                <ThemeSwitch
+                                    compact
+                                    choice={theme.choice}
+                                    onSelect={theme.select}
+                                    className="hidden md:block"
+                                />
+
+                                <button
+                                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                                    className="md:hidden ml-auto inline-flex items-center gap-2 rounded-full bg-inverse text-on-inverse pl-4 pr-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
+                                    aria-expanded={mobileMenuOpen}
+                                    aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                                >
+                                    {mobileMenuOpen ? 'Close' : 'Menu'}
+                                    {mobileMenuOpen ? <X size={16} /> : <List size={16} />}
+                                </button>
+                            </div>
+                        </header>
+                    )}
+
+                    {/* MOBILE MENU: a sheet of rounded rows under the pill. */}
+                    <div className={`fixed inset-0 z-40 bg-ground/95 backdrop-blur-xl pt-24 px-4 md:hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-6 opacity-0 pointer-events-none'}`}>
+                        <nav className="card p-2 flex flex-col" aria-label="Main">
+                            {navItems.map((item) => (
                                 <a
                                     key={item}
                                     href={navHref(item)}
                                     onClick={(event) => handleNavClick(item.toLowerCase(), event)}
                                     {...(item === 'Writing' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                    className="text-4xl font-bold tracking-tighter border-b border-rule pb-6 flex justify-between items-center w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
+                                    className="flex justify-between items-center rounded-[20px] px-5 py-4 text-2xl font-semibold tracking-tight hover:bg-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                                 >
                                     {item}
-                                    <ArrowUpRight size={24} className="opacity-50" />
+                                    <ArrowUpRight size={20} className="text-faint" />
                                 </a>
                             ))}
                         </nav>
-                        <div className="mt-12">
-                            <p className="font-mono text-xs text-muted uppercase tracking-widest mb-2">Connect</p>
-                            <div className="flex gap-4 text-lg font-medium">
+                        <div className="mt-6 card p-5 flex flex-wrap items-center justify-between gap-4">
+                            <div className="flex gap-4 text-base font-medium">
                                 <a href="https://x.com/akindepraise_" target="_blank" rel="noopener noreferrer">X</a>
                                 <a href="https://www.linkedin.com/in/akindepraise/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-                                <a href="mailto:Akindepraise5@gmail.com">Email</a>
+                                <a href={`mailto:${CONTACT_EMAIL}`}>Email</a>
                             </div>
-
-                            <ThemeSwitch
-                                choice={theme.choice}
-                                onSelect={theme.select}
-                                className="mt-10"
-                            />
+                            <ThemeSwitch compact choice={theme.choice} onSelect={theme.select} />
                         </div>
                     </div>
 
-                    {/* SIDEBAR (Desktop) */}
-                    <aside className="hidden lg:flex w-72 h-screen fixed top-0 left-0 border-r border-rule flex-col justify-start bg-ground z-50 overflow-y-auto">
-                        <div className="p-8">
-                            <div className="mb-12">
-                                <a
-                                    {...linkProps({ name: 'home' })}
-                                    className="text-left group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
-                                >
-                                    <div className="text-xl font-bold tracking-tight mb-1 group-hover:text-body transition-colors">PRAISE AKINDE</div>
-                                    <p className="font-mono text-[11px] text-muted uppercase tracking-widest">// Product Designer & AI-Native Frontend Developer</p>
-                                </a>
-                            </div>
-
-                            <nav className="flex flex-col gap-1" aria-label="Main">
-                                {['Work', 'Resume', 'About', 'Writing', 'Contact'].map((item) => {
-                                    const key = item.toLowerCase();
-                                    const isCurrentPage = (key === 'about' || key === 'resume') && route.name === key;
-                                    const isActive = isCurrentPage || (activeSection === key && route.name === 'home');
-                                    return (
-                                        <a
-                                            key={item}
-                                            href={navHref(item)}
-                                            onClick={(event) => handleNavClick(key, event)}
-                                            aria-current={isCurrentPage ? 'page' : undefined}
-                                            {...(item === 'Writing' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                            className={`group flex items-center justify-between py-2 px-3 -mx-3 rounded-md transition-all w-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${isActive ? 'bg-surface border border-rule shadow-sm' : 'hover:bg-sunk'}`}
-                                        >
-                                            <span className="font-medium text-sm">{item}</span>
-                                            {item === 'Writing' ? (
-                                                <ArrowUpRight size={12} className="text-faint opacity-0 group-hover:opacity-100 transition-opacity" />
-                                            ) : (
-                                                <ArrowDownRight size={12} className={`text-faint transition-opacity ${isActive ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`} />
-                                            )}
-                                        </a>
-                                    );
-                                })}
-                            </nav>
-
-                            <ThemeSwitch
-                                choice={theme.choice}
-                                onSelect={theme.select}
-                                className="mt-10 pt-8 border-t border-rule"
-                            />
-                        </div>
-                    </aside>
-
                     {/* MAIN CONTENT AREA */}
-                    <main id="main" className="flex-1 lg:ml-72 pt-16 lg:pt-0">
+                    <main id="main" className={onWorkRoute ? '' : 'pt-24'}>
                         {/* Focus lands here on every route change so screen
                             reader users are told they've moved. */}
                         <span
@@ -6654,421 +6642,422 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         {/* CONDITIONAL RENDERING */}
                         {currentView === 'home' ? (
                             <>
-                                {/* HERO */}
-                                <section id="home" className="min-h-[90vh] flex flex-col justify-center p-8 md:p-12 lg:p-20 border-b border-rule relative overflow-hidden">
-                                    <Reveal>
-                                        <div className="max-w-4xl relative z-10">
-                                            {/* Availability first. It used to sit at the very bottom of
-                                                the contact section, which is the last thing a visitor
-                                                reaches and the first thing they want to know. */}
-                                            <p className="flex items-center gap-2.5 mb-8 font-mono text-[11px] uppercase tracking-[0.2em] text-body">
-                                                <span className="relative flex w-2 h-2 shrink-0">
-                                                    <span className="absolute inline-flex w-full h-full rounded-full bg-ink opacity-40 motion-safe:animate-ping"></span>
-                                                    <span className="relative inline-flex w-2 h-2 rounded-full bg-ink"></span>
-                                                </span>
-                                                Available for product design and frontend roles
-                                            </p>
+                                {/* HERO
+                                    Bold first clause, grey second, then a grey
+                                    paragraph with small icon tiles set inline in
+                                    the sentence. */}
+                                <section id="home" className="pt-16 md:pt-24 pb-16 md:pb-24">
+                                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                                        <Reveal>
+                                            <div className="max-w-[920px]">
+                                                <p className="inline-flex items-center gap-2.5 mb-10 text-[15px] font-medium text-body-strong">
+                                                    <CheckCircle size={30} className="text-[color:var(--accent)] shrink-0" />
+                                                    Available for product design and frontend roles
+                                                </p>
 
-                                            <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold tracking-tighter leading-[1.15] mb-8 text-ink">
-                                                Great products feel simple, useful, <span className="text-muted">and quietly intelligent.</span>
-                                            </h1>
-                                            <p className="text-lg md:text-xl text-body leading-relaxed mb-4 max-w-xl">
-                                                I’m Praise Akinde, a Product Designer and AI-Native Frontend Developer. I turn complex startup ideas into clear, premium digital experiences.
-                                            </p>
-                                            {/* Same mono disciplines line the case study mastheads use. */}
-                                            <p className="mb-10 font-mono text-[11px] uppercase tracking-[0.18em] text-muted leading-loose max-w-xl">
-                                                UX strategy · Visual design · AI workflows · Frontend
-                                            </p>
+                                                <h1 className="text-[44px] leading-[1.04] sm:text-6xl md:text-7xl lg:text-[88px] font-bold tracking-[-0.035em] text-ink">
+                                                    Great products feel simple, useful, <span className="text-faint">and quietly intelligent.</span>
+                                                </h1>
 
-                                            {/* The proof, before anyone has to click. Every figure here
-                                                is stated and sourced inside a case study. */}
-                                            <div className="mb-10 grid grid-cols-2 sm:grid-cols-4 border-t border-l border-rule max-w-3xl">
+                                                <p className="mt-8 text-2xl md:text-[34px] leading-[1.28] font-semibold tracking-[-0.02em] text-faint max-w-[820px]">
+                                                    I’m <span className="text-ink">Praise Akinde</span>, a Product Designer{' '}
+                                                    <span className="inline-tile" style={{ background: '#FF8A1F' }} aria-hidden="true"><PenNib /></span>{' '}
+                                                    and AI-Native Frontend Developer{' '}
+                                                    <span className="inline-tile" style={{ background: '#2F7BFF' }} aria-hidden="true"><CodeGlyph /></span>.
+                                                    {' '}I turn complex startup ideas{' '}
+                                                    <span className="inline-tile" style={{ background: '#7B4DFF' }} aria-hidden="true"><Lightning /></span>{' '}
+                                                    into clear, premium digital experiences{' '}
+                                                    <span className="inline-tile" style={{ background: '#0FA968' }} aria-hidden="true"><Sparkle /></span>.
+                                                </p>
+
+                                                <ul className="mt-8 flex flex-wrap gap-2" aria-label="Disciplines">
+                                                    {['UX strategy', 'Visual design', 'AI workflows', 'Frontend'].map((d) => (
+                                                        <li key={d} className="chip">{d}</li>
+                                                    ))}
+                                                </ul>
+
+                                                <div className="mt-10 flex flex-wrap items-center gap-3">
+                                                    <button onClick={() => handleNavClick('work')} className="pill-btn pill-btn-solid">
+                                                        View selected work <ArrowRight size={16} />
+                                                    </button>
+                                                    <button onClick={() => handleNavClick('contact')} className="pill-btn pill-btn-ghost">
+                                                        Start a project <ArrowDownRight size={16} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </Reveal>
+
+                                        {/* The proof, before anyone has to click. Every
+                                            figure here is stated and sourced inside a
+                                            case study. Big figure, quiet label beside it. */}
+                                        <Reveal delay={120}>
+                                            <div className="mt-20 md:mt-28 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
                                                 {[
                                                     { val: '$100K+', label: 'Processed through a live fintech beta', href: '/work/ewave' },
                                                     { val: '200+', label: 'Users on that beta, 85% returning', href: '/work/ewave' },
                                                     { val: '87.7', label: 'SUS on a product I designed and built', href: '/work/mindwell' },
                                                     { val: '4+ yrs', label: 'Shipping with startups', href: null }
-                                                ].map((stat) => (
-                                                    <div key={stat.val} className="border-r border-b border-rule px-4 py-4 md:px-5 md:py-5">
-                                                        <div className="text-2xl md:text-3xl font-bold tracking-tighter text-ink tabular-nums">{stat.val}</div>
-                                                        <div className="font-mono text-[9px] md:text-[10px] uppercase tracking-[0.14em] text-muted mt-2 leading-relaxed">
-                                                            {stat.label}
-                                                        </div>
-                                                    </div>
-                                                ))}
+                                                ].map((stat) => {
+                                                    const inner = (
+                                                        <>
+                                                            <span className="block text-5xl md:text-6xl font-medium tracking-[-0.04em] text-ink tabular-nums leading-none">{stat.val}</span>
+                                                            <span className="block mt-3 text-[15px] text-muted leading-snug max-w-[13rem]">{stat.label}</span>
+                                                        </>
+                                                    );
+                                                    return stat.href ? (
+                                                        <a key={stat.val} href={stat.href} className="block group hover:opacity-80 transition-opacity">{inner}</a>
+                                                    ) : (
+                                                        <div key={stat.val}>{inner}</div>
+                                                    );
+                                                })}
                                             </div>
-
-                                            <div className="mb-10 flex flex-wrap items-center gap-x-8 gap-y-4">
-                                                <button
-                                                    onClick={() => handleNavClick('work')}
-                                                    className="font-mono text-xs uppercase tracking-widest border-b border-ink pb-0.5 hover:opacity-50 inline-flex items-center gap-2"
-                                                >
-                                                    VIEW SELECTED WORK <ArrowRight size={12} />
-                                                </button>
-                                                <button
-                                                    onClick={() => handleNavClick('contact')}
-                                                    className="font-mono text-xs uppercase tracking-widest text-muted border-b border-transparent hover:border-faint hover:text-ink pb-0.5 inline-flex items-center gap-2 transition-colors"
-                                                >
-                                                    START A PROJECT <ArrowDownRight size={12} />
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </Reveal>
-                                </section>
-
-                                {/* WORK */}
-                                <section id="work" className="p-8 md:p-12 lg:p-20 border-b border-rule">
-                                    <Reveal>
-                                        <div className="flex justify-between items-end mb-12 max-w-5xl mx-auto">
-                                            <h3 className="text-2xl font-bold tracking-tight">Selected Work</h3>
-                                        </div>
-                                    </Reveal>
-
-                                    <div className="flex flex-col gap-10 md:gap-16 max-w-5xl mx-auto">
-                                        {projects.map((project, index) => (
-                                            <Reveal key={index} delay={index * 100}>
-                                                <a
-                                                    href={projectHref(project.id)}
-                                                    onClick={(event) => handleProjectClick(project.id, event)}
-                                                    {...(isExternalProject(project.id) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                                    aria-label={`${project.title}: ${project.desc}${project.hostedOn ? `. Case study on ${project.hostedOn}, opens in a new tab` : ''}`}
-                                                    className="group cursor-pointer block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                                >
-                                                    <div className="flex justify-between items-center gap-4 mb-4 font-mono text-xs text-muted uppercase tracking-wider">
-                                                        <span>/ WORK / {project.id.toUpperCase()}</span>
-                                                        {/* What it did, not just what it is. Sits opposite the
-                                                            slug so the card is scannable without opening it. */}
-                                                        <span className="text-right text-[10px] tracking-[0.16em] text-faint truncate">
-                                                            {project.outcome || `// 0${index + 1}`}
-                                                        </span>
-                                                    </div>
-
-                                                    <div className={`w-full aspect-[4/3] md:aspect-[16/9] bg-sunk overflow-hidden mb-6 relative border ${project.image ? 'border-rule' : 'border-dashed border-rule-strong'}`}>
-                                                        {project.image ? (
-                                                            <picture>
-                                                                {/* Banners built by the asset pipeline ship a WebP twin. */}
-                                                                {project.imageWebp && (
-                                                                    <source srcSet={project.imageWebp} type="image/webp" />
-                                                                )}
-                                                                <img
-                                                                    src={project.image}
-                                                                    alt={project.title}
-                                                                    loading="lazy"
-                                                                    decoding="async"
-                                                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 filter grayscale group-hover:grayscale-0"
-                                                                />
-                                                            </picture>
-                                                        ) : (
-                                                            <div className="w-full h-full flex items-center justify-center text-center px-6">
-                                                                <div>
-                                                                    <span className="block font-mono text-[10px] uppercase tracking-[0.3em] text-muted mb-2">Image 01: Banner</span>
-                                                                    <span className="block text-lg font-bold tracking-tight text-ink">Add {project.title} banner</span>
-                                                                </div>
-                                                            </div>
-                                                        )}
-                                                        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                                            <div className="bg-surface/90 backdrop-blur px-6 py-3 rounded-full text-xs font-bold uppercase tracking-widest shadow-lg">
-                                                                {project.hostedOn ? `View on ${project.hostedOn}` : 'View Case Study'}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    <div className="flex justify-between items-start">
-                                                        <div>
-                                                            <h4 className="text-3xl font-bold mb-1 group-hover:text-body transition-colors">{project.title}</h4>
-                                                            <p className="text-muted">// {project.desc}</p>
-                                                            {/* Stated, not hovered: a touch reader never sees the
-                                                                overlay, and nobody should leave the site by surprise. */}
-                                                            {project.hostedOn && (
-                                                                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-                                                                    Case study on {project.hostedOn}. Opens in a new tab.
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                        <div className="w-12 h-12 border border-rule flex items-center justify-center group-hover:bg-inverse group-hover:text-on-inverse transition-colors">
-                                                            <ArrowUpRight size={20} />
-                                                        </div>
-                                                    </div>
-                                                </a>
-                                            </Reveal>
-                                        ))}
+                                        </Reveal>
                                     </div>
                                 </section>
 
-                                {/* FRONTEND DEVELOPMENT & AI ASSISTED BUILDS */}
-                                <section id="products" className="p-8 md:p-12 lg:p-20 border-b border-rule bg-ground">
-                                    <Reveal>
-                                        <div className="max-w-5xl mx-auto">
-                                            <div className="flex justify-between items-end mb-12">
-                                                <h3 className="text-2xl font-bold tracking-tight">Frontend Development & AI Assisted Builds</h3>
+                                {/* WORK — folder cards.
+                                    Each project gets its own colour. The shot sits
+                                    in the card like a sheet tucked into a folder,
+                                    and the outcome is written in the margin. */}
+                                <section id="work" className="py-16 md:py-24 scroll-mt-24">
+                                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                                        <Reveal>
+                                            <div className="mb-10 md:mb-14">
+                                                                                                <h2 className="text-4xl md:text-6xl font-semibold tracking-[-0.035em] text-ink">Selected Work</h2>
                                             </div>
+                                        </Reveal>
 
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                                            {projects.map((project, index) => (
+                                                <Reveal key={project.id} delay={(index % 2) * 100} className="h-full">
+                                                    <a
+                                                        href={projectHref(project.id)}
+                                                        onClick={(event) => handleProjectClick(project.id, event)}
+                                                        {...(isExternalProject(project.id) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                                        aria-label={`${project.title}: ${project.desc}${project.hostedOn ? `. Case study on ${project.hostedOn}, opens in a new tab` : ''}`}
+                                                        className={`tone-${project.id} group card block h-full p-4 md:p-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring`}
+                                                    >
+                                                        <div className="flex items-start justify-between gap-4 px-2 pt-1 mb-4 min-h-[44px]">
+                                                            <span className="text-sm text-muted whitespace-nowrap">{project.year} · {project.client}</span>
+                                                            {project.outcome && (
+                                                                <span className="hand text-[19px] md:text-xl leading-[1.1] text-right" style={{ color: 'var(--tone-ink)' }}>
+                                                                    {project.outcome}
+                                                                    <svg aria-hidden="true" viewBox="0 0 40 22" className="inline-block w-7 h-4 ml-1 -mb-1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                                                                        <path d="M2 4c6 12 18 16 32 10" />
+                                                                        <path d="M28 9l6 5-7 3" />
+                                                                    </svg>
+                                                                </span>
+                                                            )}
+                                                        </div>
+
+                                                        <div className="px-3 md:px-8">
+                                                            <div className="aspect-[16/10] overflow-hidden rounded-[18px] bg-sunk shadow-[0_20px_40px_-20px_rgba(0,0,0,0.45)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-3 group-hover:-rotate-1">
+                                                                <picture>
+                                                                    {project.imageWebp && <source srcSet={project.imageWebp} type="image/webp" />}
+                                                                    <img
+                                                                        src={project.image}
+                                                                        alt={project.title}
+                                                                        loading="lazy"
+                                                                        decoding="async"
+                                                                        className="w-full h-full object-cover"
+                                                                    />
+                                                                </picture>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="folder relative z-10 -mt-16">
+                                                            <div className="folder-tab" aria-hidden="true">
+                                                                <span className="folder-tab-body"></span>
+                                                                <svg className="folder-tab-slope" viewBox="0 0 44 22" preserveAspectRatio="none">
+                                                                    <path d="M0 0C12 0 15 3 20 9.5C25 16 29 22 44 22H0Z" fill="currentColor" />
+                                                                </svg>
+                                                            </div>
+                                                            <div className="folder-pocket">
+                                                                <div className="flex items-start justify-between gap-4">
+                                                                    <h3 className="text-2xl md:text-[28px] font-semibold tracking-[-0.025em]" style={{ color: 'var(--tone-ink)' }}>
+                                                                        {project.title}
+                                                                    </h3>
+                                                                    <span
+                                                                        className="shrink-0 w-10 h-10 rounded-full grid place-items-center transition-transform duration-300 group-hover:rotate-45"
+                                                                        style={{ background: 'var(--tone)', color: 'var(--tone-on)' }}
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        <ArrowUpRight size={18} />
+                                                                    </span>
+                                                                </div>
+                                                                <div className="h-px my-4" style={{ background: 'color-mix(in srgb, var(--tone) 28%, transparent)' }}></div>
+                                                                <p className="text-[15px] md:text-base text-body leading-relaxed">{project.desc}</p>
+                                                                {project.hostedOn && (
+                                                                    <p className="mt-2 text-[13px] text-muted">
+                                                                        Case study on {project.hostedOn}. Opens in a new tab.
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    </a>
+                                                </Reveal>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </section>
+
+                                {/* FRONTEND DEVELOPMENT & AI ASSISTED BUILDS
+                                    A dark card with the tools as an app dock. */}
+                                <section id="products" className="py-8 md:py-12">
+                                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                                        <Reveal>
+                                            <p className="label mb-4">Frontend Development &amp; AI Assisted Builds</p>
                                             <a
                                                 href="https://praiseakindedev.vercel.app/"
                                                 target="_blank"
                                                 rel="noopener noreferrer"
                                                 className="group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
                                             >
-                                                {/* Left aligned like everything else on the site, on the
-                                                    same #111 ground as the impact slab, over a hairline
-                                                    layout grid rather than a generic dot field. The
-                                                    destination is printed on the card, so nobody has to
-                                                    guess where the click goes. */}
-                                                <div data-surface="inverse" className="relative w-full aspect-[4/3] sm:aspect-[16/9] md:aspect-[2.5/1] bg-panel overflow-hidden mb-6 border border-ink text-ink">
+                                                <div data-surface="inverse" className="relative overflow-hidden rounded-[36px] bg-[#111113] text-ink p-7 md:p-12 lg:p-14">
                                                     <div
                                                         aria-hidden="true"
-                                                        className="absolute inset-0 opacity-[0.13] group-hover:opacity-25 transition-opacity duration-700"
+                                                        className="absolute inset-0 opacity-[0.08] group-hover:opacity-[0.14] transition-opacity duration-700"
                                                         style={{
                                                             backgroundImage:
                                                                 'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
-                                                            backgroundSize: '56px 56px'
+                                                            backgroundSize: '48px 48px',
+                                                            maskImage: 'radial-gradient(ellipse at 70% 30%, #000 20%, transparent 75%)',
+                                                            WebkitMaskImage: 'radial-gradient(ellipse at 70% 30%, #000 20%, transparent 75%)'
                                                         }}
                                                     ></div>
-                                                    {/* Ruled edge: the same hairline language as the rest
-                                                        of the site, just inverted. */}
-                                                    <div aria-hidden="true" className="absolute inset-x-0 top-0 h-px bg-surface/25"></div>
+                                                    <div aria-hidden="true" className="absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full blur-3xl opacity-40" style={{ background: 'radial-gradient(circle, #7B4DFF 0%, #2F7BFF 45%, transparent 70%)' }}></div>
 
-                                                    <div className="relative h-full flex flex-col justify-between p-6 md:p-10 lg:p-12">
-                                                        <div className="flex items-start justify-between gap-6">
-                                                            <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-faint">
-                                                                // Live site
-                                                            </span>
-                                                            <span className="w-10 h-10 border border-ink/25 flex items-center justify-center shrink-0 group-hover:bg-inverse group-hover:text-on-inverse transition-colors">
-                                                                <ArrowUpRight size={18} />
-                                                            </span>
-                                                        </div>
-
+                                                    <div className="relative grid lg:grid-cols-[1.2fr_1fr] gap-10 items-end">
                                                         <div>
-                                                            <h4 className="text-3xl md:text-5xl lg:text-6xl font-bold tracking-tighter leading-[0.95] max-w-2xl">
+                                                            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-medium text-body-strong">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]"></span>
+                                                                Live site
+                                                            </span>
+                                                            <h3 className="mt-6 text-4xl md:text-6xl font-semibold tracking-[-0.035em] leading-[1.02] max-w-xl">
                                                                 Frontend Development Projects
-                                                            </h4>
-                                                            <div className="mt-5 flex flex-wrap items-baseline gap-x-6 gap-y-2">
-                                                                <span className="font-mono text-[10px] uppercase tracking-[0.24em] text-faint">
-                                                                    React · Tailwind · Framer · AI workflows
-                                                                </span>
-                                                                <span className="font-mono text-[10px] tracking-[0.12em] text-muted group-hover:text-on-inverse transition-colors">
-                                                                    praiseakindedev.vercel.app
-                                                                </span>
-                                                            </div>
+                                                            </h3>
+                                                            <p className="mt-5 text-lg text-body max-w-lg leading-relaxed">
+                                                                Products and interfaces built with frontend development, AI workflows, and rapid prototyping.
+                                                            </p>
+                                                            <p className="mt-6 text-sm text-muted">
+                                                                praiseakindedev.vercel.app · Separate site. Opens in a new tab.
+                                                            </p>
                                                         </div>
-                                                    </div>
-                                                </div>
 
-                                                <div className="flex justify-between items-start">
-                                                    <div>
-                                                        <h4 className="text-2xl font-bold mb-1 group-hover:text-body transition-colors">Frontend Development Projects</h4>
-                                                        <p className="text-muted">// Products and interfaces built with frontend development, AI workflows, and rapid prototyping.</p>
-                                                        <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.18em] text-faint">
-                                                            Separate site. Opens in a new tab.
-                                                        </p>
-                                                    </div>
-                                                    <div className="w-12 h-12 border border-rule flex items-center justify-center group-hover:bg-inverse group-hover:text-on-inverse transition-colors shrink-0">
-                                                        <ArrowUpRight size={20} />
+                                                        <div className="flex flex-col items-start lg:items-end gap-5">
+                                                            <div className="dock" style={{ background: 'rgba(255,255,255,0.08)' }} aria-label="React · Tailwind · Framer · AI workflows">
+                                                                <span className="dock-icon" style={{ background: '#20232A' }} title="React"><ReactGlyph /></span>
+                                                                <span className="dock-icon" style={{ background: '#0F172A' }} title="Tailwind"><TailwindGlyph /></span>
+                                                                <span className="dock-icon" style={{ background: '#0055FF' }} title="Framer"><FramerGlyph /></span>
+                                                                <span className="dock-icon" style={{ background: 'linear-gradient(135deg,#FF8A1F,#FF3B5C 50%,#7B4DFF)' }} title="AI workflows"><Sparkle size={24} /></span>
+                                                            </div>
+                                                            <span className="pill-btn bg-white text-[#111113] group-hover:shadow-[0_10px_30px_-10px_rgba(255,255,255,0.5)]">
+                                                                Visit the site <ArrowUpRight size={16} />
+                                                            </span>
+                                                        </div>
                                                     </div>
                                                 </div>
                                             </a>
-                                        </div>
-                                    </Reveal>
+                                        </Reveal>
+                                    </div>
                                 </section>
 
-                                {/* EXPERIENCE */}
-                                <section className="p-8 md:p-12 lg:p-20 border-b border-rule bg-surface">
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-20">
-                                        <Reveal>
-                                            <h3 className="text-2xl font-bold tracking-tight mb-8">Experience</h3>
-                                            <div className="space-y-12">
-                                                {experience.map((exp, i) => (
-                                                    <div key={i} className="group hover:bg-surface-2 p-4 -mx-4 rounded transition-colors">
-                                                        <div className="flex justify-between items-baseline mb-2">
-                                                            <h4 className="text-lg font-bold">{exp.company}</h4>
-                                                            <span className="font-mono text-xs text-faint">{exp.period}</span>
-                                                        </div>
-                                                        <p className="font-mono text-xs text-ink uppercase tracking-wide mb-3">// {exp.role}</p>
-                                                        <p className="text-sm text-body leading-relaxed max-w-sm">{exp.desc}</p>
-                                                    </div>
-                                                ))}
-
-                                                <div className="pt-4">
-                                                    <button
-                                                        onClick={handleResumeClick}
-                                                        className="font-mono text-xs uppercase tracking-widest border-b border-ink pb-0.5 hover:opacity-50 inline-flex items-center gap-2"
-                                                    >
-                                                        View Full Resume <ArrowRight size={12} />
+                                {/* EXPERIENCE + APPROACH — bento. */}
+                                <section className="py-16 md:py-24">
+                                    <div className="max-w-6xl mx-auto px-5 md:px-8 grid grid-cols-1 lg:grid-cols-12 gap-5">
+                                        <Reveal className="lg:col-span-7">
+                                            <div className="card p-6 md:p-8 h-full">
+                                                <div className="flex items-center justify-between gap-4 mb-6">
+                                                    <h2 className="text-2xl md:text-3xl font-semibold tracking-[-0.025em]">Experience</h2>
+                                                    <button onClick={handleResumeClick} className="pill-btn pill-btn-ghost !py-2 !px-4 !text-sm">
+                                                        View Full Resume <ArrowRight size={14} />
                                                     </button>
                                                 </div>
-                                            </div>
-                                        </Reveal>
-                                        <Reveal delay={200}>
-                                            <div className="h-full flex flex-col justify-between">
-                                                <div>
-                                                    <h3 className="text-2xl font-bold tracking-tight mb-8">Approach</h3>
-                                                    <p className="text-lg leading-relaxed mb-6">
-                                                        I believe in design that serves a function. Stripping away the unnecessary to reveal the core value of a product.
-                                                    </p>
-                                                    <p className="text-lg leading-relaxed text-muted">
-                                                        My process is highly collaborative, often embedding directly with engineering teams to ensure the final product matches the vision.
-                                                    </p>
-                                                </div>
-                                                <div className="mt-12 p-6 bg-ground border border-rule">
-                                                    <span className="font-mono text-xs uppercase tracking-widest text-muted mb-4 block">Tech Stack</span>
-                                                    <div className="flex flex-wrap gap-2">
-                                                        {['Figma', 'html', 'css', 'js', 'Tailwind', 'Framer', 'Illustrator', 'Photoshop'].map(tech => (
-                                                            <span key={tech} className="px-3 py-1 bg-surface border border-rule text-xs font-mono hover:border-ink transition-colors cursor-default">{tech}</span>
-                                                        ))}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </Reveal>
-                                    </div>
-                                </section>
-
-                                {/* TESTIMONIALS */}
-                                <section id="testimonials" className="p-8 md:p-12 lg:p-20 border-b border-rule bg-ground">
-                                    <Reveal>
-                                        <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-12 md:mb-16">
-                                            <div>
-                                                <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block">// Testimonials</span>
-                                                <h3 className="text-2xl font-bold tracking-tight">People I’ve built with</h3>
-                                            </div>
-                                            <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-faint">
-                                                Founders / Product Leads
-                                            </span>
-                                        </div>
-                                    </Reveal>
-
-                                    {/* Columns rather than a grid: the quotes are very different
-                                        lengths, and this lets each one end where it ends instead of
-                                        padding every card out to a shared height. */}
-                                    <div className="lg:columns-2 lg:gap-12 xl:gap-16 [&>div]:break-inside-avoid">
-                                        {testimonials.map((t, i) => (
-                                            <Reveal key={t.name} delay={i * 100}>
-                                                <figure className="quote-card m-0 mb-10 lg:mb-14 border-t border-rule hover:border-ink pt-5 transition-colors duration-500">
-                                                    {/* Company only. This row used to lead with an index,
-                                                        but the quotes sit in a two-column masonry that fills
-                                                        top-to-bottom, so the numbers never read in the order
-                                                        you scan them. Testimonials are not a sequence, so the
-                                                        number encoded nothing and only raised a question. */}
-                                                    <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-                                                        {t.company}
-                                                    </div>
-
-                                                    <blockquote className="mt-6 space-y-4">
-                                                        {t.quote.map((paragraph, p) => (
-                                                            <p key={p} className="text-base md:text-lg text-body-strong leading-relaxed">
-                                                                {paragraph}
-                                                            </p>
-                                                        ))}
-                                                    </blockquote>
-
-                                                    <figcaption className="mt-7 flex items-center gap-4">
-                                                        <div className="w-14 h-14 shrink-0 overflow-hidden bg-sunk border border-rule">
-                                                            <img
-                                                                src={t.photo}
-                                                                alt={t.name}
-                                                                width="400"
-                                                                height="400"
-                                                                loading="lazy"
-                                                                decoding="async"
-                                                                className="quote-avatar w-full h-full object-cover"
-                                                            />
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <div className="font-bold tracking-tight leading-tight">{t.name}</div>
-                                                            <div className="font-mono text-[11px] uppercase tracking-widest text-muted mt-1">
-                                                                {t.role}, {t.company}
+                                                <div className="space-y-3">
+                                                    {experience.map((exp, i) => (
+                                                        <div key={i} className="card-sunk p-5 md:p-6">
+                                                            <div className="grid grid-cols-2 gap-x-6 gap-y-4 mb-4">
+                                                                <div>
+                                                                    <span className="label block mb-1">Company</span>
+                                                                    <span className="text-[15px] font-semibold text-ink">{exp.company}</span>
+                                                                </div>
+                                                                <div>
+                                                                    <span className="label block mb-1">Period</span>
+                                                                    <span className="font-mono text-[13px] text-body-strong">{exp.period}</span>
+                                                                </div>
+                                                                <div className="col-span-2">
+                                                                    <span className="label block mb-1">Position</span>
+                                                                    <span className="text-[15px] text-ink">{exp.role}</span>
+                                                                </div>
                                                             </div>
+                                                            <p className="text-[15px] text-body leading-relaxed">{exp.desc}</p>
                                                         </div>
-                                                    </figcaption>
-                                                </figure>
-                                            </Reveal>
-                                        ))}
-                                    </div>
-                                </section>
-
-                                {/* CONTACT
-                                    One instruction instead of a form. The form asked for three
-                                    fields before it would do anything, and a mail client already
-                                    knows who the sender is. The address is printed underneath so a
-                                    reader with no mail client configured can copy it rather than
-                                    hit a dead end. */}
-                                <section data-surface="inverse" id="contact" className="p-8 md:p-12 lg:p-20 bg-panel text-ink">
-                                    <div className="max-w-3xl mx-auto text-center">
-                                        <Reveal>
-                                            <span className="font-mono text-xs uppercase tracking-[0.3em] text-muted mb-10 block">
-                                                // Get in touch
-                                            </span>
-                                            <h2 className="text-5xl md:text-7xl font-bold tracking-tighter leading-[0.95]">
-                                                Let’s build <span className="text-body">something great.</span>
-                                            </h2>
-                                        </Reveal>
-
-                                        <Reveal delay={150}>
-                                            {/* Stacked explicitly: both are inline-level, so they
-                                                would otherwise share a line and collide. */}
-                                            <div className="mt-14 flex flex-col items-center gap-6">
-                                                <a
-                                                    href={`mailto:${CONTACT_EMAIL}`}
-                                                    className="inline-flex items-center gap-3 bg-inverse text-on-inverse px-10 py-5 font-bold text-sm tracking-widest uppercase hover:opacity-90 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                                >
-                                                    Email Me <ArrowUpRight size={16} />
-                                                </a>
-
-                                                <a
-                                                    href={`mailto:${CONTACT_EMAIL}`}
-                                                    className="font-mono text-[11px] md:text-xs uppercase tracking-[0.2em] text-muted hover:text-on-inverse transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                                >
-                                                    {CONTACT_EMAIL}
-                                                </a>
-                                            </div>
-                                        </Reveal>
-
-                                        <Reveal delay={250}>
-                                            <div className="mt-16 pt-12 border-t border-rule flex flex-col items-center gap-8">
-                                                <p className="text-muted text-sm leading-relaxed max-w-sm">
-                                                    Open to product design roles, frontend work, and selected startup projects. Send a message and I’ll reply.
-                                                </p>
-
-                                                <a
-                                                    href="https://wa.me/2347089552811"
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-faint hover:text-on-inverse transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                                >
-                                                    WhatsApp · +234 708 955 2811 <ArrowUpRight size={12} />
-                                                </a>
-
-                                                <div className="flex flex-wrap justify-center gap-6">
-                                                    {[
-                                                        { href: 'https://www.linkedin.com/in/akindepraise/', label: 'LinkedIn', Icon: LinkedinLogo },
-                                                        { href: 'https://x.com/akindepraise_', label: 'X', Icon: XLogo },
-                                                        { href: 'https://www.behance.net/akindepraise_', label: 'Behance', Icon: BehanceLogo },
-                                                        { href: 'https://dribbble.com/akindepraise_', label: 'Dribbble', Icon: DribbbleLogo },
-                                                        { href: 'https://www.tiktok.com/@akindepraise_', label: 'TikTok', Icon: TiktokLogo },
-                                                        { href: 'https://t.me/madebychosen1', label: 'Telegram', Icon: TelegramLogo }
-                                                    ].map(({ href, label, Icon }) => (
-                                                        <a
-                                                            key={label}
-                                                            href={href}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            aria-label={label}
-                                                            className="text-muted hover:text-on-inverse transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                                        >
-                                                            <Icon size={22} />
-                                                        </a>
                                                     ))}
                                                 </div>
                                             </div>
                                         </Reveal>
 
-                                        <Reveal delay={300}>
-                                            <div className="pt-12 mt-16 border-t border-rule text-[10px] text-muted font-mono uppercase tracking-widest">
-                                                <p>© 2025 Praise A.</p>
+                                        <div className="lg:col-span-5 grid gap-5">
+                                            <Reveal delay={120}>
+                                                <div className="card p-6 md:p-8 h-full">
+                                                    <p className="label mb-5">Approach</p>
+                                                    <p className="text-2xl md:text-[28px] font-semibold tracking-[-0.025em] leading-[1.25] text-ink">
+                                                        I believe in design that serves a function.{' '}
+                                                        <span className="text-faint">Stripping away the unnecessary to reveal the core value of a product.</span>
+                                                    </p>
+                                                    <p className="mt-6 text-[15px] text-body leading-relaxed">
+                                                        My process is highly collaborative, often embedding directly with engineering teams to ensure the final product matches the vision.
+                                                    </p>
+                                                </div>
+                                            </Reveal>
+                                            <Reveal delay={200}>
+                                                <div className="card p-6 md:p-8">
+                                                    <p className="label mb-4">Tech Stack</p>
+                                                    <div className="flex flex-wrap gap-2">
+                                                        {['Figma', 'html', 'css', 'js', 'Tailwind', 'Framer', 'Illustrator', 'Photoshop'].map(tech => (
+                                                            <span key={tech} className="chip !bg-sunk !shadow-none">{tech}</span>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </Reveal>
+                                        </div>
+                                    </div>
+                                </section>
+
+                                {/* TESTIMONIALS — white cards in a masonry. */}
+                                <section id="testimonials" className="py-16 md:py-24">
+                                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                                        <Reveal>
+                                            <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-10 md:mb-14">
+                                                <div>
+                                                    <p className="label mb-4">Testimonials</p>
+                                                    <h2 className="text-4xl md:text-6xl font-semibold tracking-[-0.035em]">People I’ve built with</h2>
+                                                </div>
+                                                <span className="hand text-2xl text-muted">Founders / Product Leads</span>
                                             </div>
                                         </Reveal>
+
+                                        {/* Columns rather than a grid: the quotes are very
+                                            different lengths, and this lets each card end
+                                            where its quote ends. */}
+                                        <div className="lg:columns-2 lg:gap-5 [&>div]:break-inside-avoid">
+                                            {testimonials.map((t, i) => (
+                                                <Reveal key={t.name} delay={i * 80}>
+                                                    <figure className={`quote-card card m-0 mb-5 p-6 md:p-8 ${toneForCompany(t.company)}`}>
+                                                        <span
+                                                            className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold"
+                                                            style={{ background: 'var(--tone-soft)', color: 'var(--tone-ink)' }}
+                                                        >
+                                                            {t.company}
+                                                        </span>
+
+                                                        <blockquote className="mt-5 space-y-4">
+                                                            {t.quote.map((paragraph, p) => (
+                                                                <p key={p} className="text-[17px] text-body-strong leading-relaxed">
+                                                                    {paragraph}
+                                                                </p>
+                                                            ))}
+                                                        </blockquote>
+
+                                                        <figcaption className="mt-7 pt-6 border-t border-rule flex items-center gap-4">
+                                                            <div className="w-12 h-12 shrink-0 overflow-hidden rounded-full bg-sunk">
+                                                                <img
+                                                                    src={t.photo}
+                                                                    alt={t.name}
+                                                                    width="400"
+                                                                    height="400"
+                                                                    loading="lazy"
+                                                                    decoding="async"
+                                                                    className="quote-avatar w-full h-full object-cover"
+                                                                />
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <div className="font-semibold tracking-tight leading-tight">{t.name}</div>
+                                                                <div className="text-sm text-muted mt-0.5">
+                                                                    {t.role}, {t.company}
+                                                                </div>
+                                                            </div>
+                                                        </figcaption>
+                                                    </figure>
+                                                </Reveal>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </section>
+
+                                {/* CONTACT
+                                    One instruction instead of a form, with the
+                                    address printed underneath so a reader with no
+                                    mail client configured can copy it. The socials
+                                    sit in an app dock. */}
+                                <section id="contact" className="pt-8 pb-10 md:pb-14 scroll-mt-24">
+                                    <div className="max-w-6xl mx-auto px-5 md:px-8">
+                                        <div className="card px-6 py-16 md:px-12 md:py-24 text-center relative overflow-hidden">
+                                            <div aria-hidden="true" className="absolute inset-x-0 -top-40 h-80 opacity-60 blur-3xl" style={{ background: 'radial-gradient(ellipse at center, rgba(10,132,255,0.18), transparent 65%)' }}></div>
+                                            <div className="relative max-w-3xl mx-auto">
+                                                <Reveal>
+                                                    <p className="label mb-8">Get in touch</p>
+                                                    <h2 className="text-5xl md:text-7xl font-bold tracking-[-0.04em] leading-[1.0]">
+                                                        Let’s build <span className="text-faint">something great.</span>
+                                                    </h2>
+                                                </Reveal>
+
+                                                <Reveal delay={150}>
+                                                    <div className="mt-12 flex flex-col items-center gap-4">
+                                                        <a href={`mailto:${CONTACT_EMAIL}`} className="pill-btn pill-btn-solid !text-base !px-7 !py-4">
+                                                            <EnvelopeGlyph /> Email Me <ArrowUpRight size={16} />
+                                                        </a>
+                                                        <a
+                                                            href={`mailto:${CONTACT_EMAIL}`}
+                                                            className="font-mono text-sm text-muted hover:text-ink transition-colors"
+                                                        >
+                                                            {CONTACT_EMAIL}
+                                                        </a>
+                                                    </div>
+                                                </Reveal>
+
+                                                <Reveal delay={250}>
+                                                    <p className="mt-12 text-muted text-[15px] leading-relaxed max-w-sm mx-auto">
+                                                        Open to product design roles, frontend work, and selected startup projects. Send a message and I’ll reply.
+                                                    </p>
+
+                                                    <a
+                                                        href="https://wa.me/2347089552811"
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="mt-6 chip hover:!shadow-[0_0_0_1px_var(--rule-strong)] transition-shadow"
+                                                    >
+                                                        <span className="w-2 h-2 rounded-full bg-[#25D366]"></span>
+                                                        WhatsApp · +234 708 955 2811 <ArrowUpRight size={12} />
+                                                    </a>
+
+                                                    <div className="mt-12 flex justify-center">
+                                                        <div className="dock">
+                                                            {socials.map(({ href, label, Icon, bg }) => (
+                                                                <a
+                                                                    key={label}
+                                                                    href={href}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    aria-label={label}
+                                                                    title={label}
+                                                                    className="dock-icon focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
+                                                                    style={{ background: bg }}
+                                                                >
+                                                                    <Icon size={24} />
+                                                                </a>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </Reveal>
+                                            </div>
+                                        </div>
+
+                                        <p className="mt-8 text-center text-[13px] text-muted">© 2025 Praise A.</p>
                                     </div>
                                 </section>
                             </>
+
                         ) : currentView === 'resume' ? (
                             <Resume onBack={() => navigate({ name: 'home' })} />
                         ) : currentView === 'about' ? (

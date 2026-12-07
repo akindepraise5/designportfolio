@@ -346,7 +346,7 @@
             } catch (e) { /* private mode: follow the OS */ }
         })();
     </script>
-    <meta name="theme-color" content="#F4F4F2">
+    <meta name="theme-color" content="#F3F3F5">
 
     <!-- Google Fonts.
          Loaded non-blocking. A stylesheet link blocks the first paint even
@@ -356,10 +356,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" media="print" onload="this.media='all'"
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600&display=swap">
     <noscript>
         <link rel="stylesheet"
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap">
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600&display=swap">
     </noscript>
 
     <style>
@@ -418,72 +418,56 @@
         }
 
         .boot-top {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
             display: flex;
             align-items: center;
-            justify-content: space-between;
-            padding: 1rem 1.5rem;
-            border-bottom: 1px solid var(--border-color);
+            gap: 1.25rem;
+            padding: 6px 8px 6px 6px;
+            border-radius: 999px;
+            background: var(--surface);
+            box-shadow: 0 0 0 1px var(--border-color), 0 18px 40px -22px rgba(16, 16, 24, 0.22);
+            white-space: nowrap;
         }
 
         .boot-wordmark {
-            font-weight: 700;
-            letter-spacing: -0.02em;
-            font-size: 1.125rem;
-            color: var(--text-color);
-        }
-
-        .boot-burger {
-            width: 22px;
-            height: 2px;
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
             background: var(--text-color);
-            box-shadow: 0 7px 0 var(--text-color), 0 -7px 0 var(--text-color);
-        }
-
-        .boot-side {
-            display: none;
-        }
-
-        .boot-name {
-            font-size: 1.25rem;
+            color: var(--surface);
             font-weight: 700;
+            font-size: 12px;
             letter-spacing: -0.02em;
-            margin-bottom: 0.25rem;
-        }
-
-        .boot-role {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 11px;
-            line-height: 1.6;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: var(--muted);
         }
 
         .boot-nav {
-            display: flex;
-            flex-direction: column;
-            gap: 0.5rem;
-            margin-top: 3rem;
+            display: none;
+            gap: 1.25rem;
+            padding-right: 0.75rem;
         }
 
         .boot-nav span {
-            font-size: 0.875rem;
+            font-size: 14px;
             font-weight: 500;
-            padding: 0.5rem 0;
+            color: var(--muted);
         }
 
-        @media (min-width: 1024px) {
-            .boot-top {
-                display: none;
-            }
+        .boot-burger {
+            width: 18px;
+            height: 2px;
+            margin: 0 8px;
+            background: var(--text-color);
+            box-shadow: 0 6px 0 var(--text-color), 0 -6px 0 var(--text-color);
+        }
 
-            .boot-side {
-                display: block;
-                width: 18rem;
-                height: 100%;
-                padding: 2rem;
-                border-right: 1px solid var(--border-color);
-            }
+        @media (min-width: 768px) {
+            .boot-nav { display: flex; }
+            .boot-burger { display: none; }
         }
 
         /* A quiet signal that work is happening, in the site's own ink. */
@@ -622,8 +606,8 @@
            applied inside the About page. No global rules change.
            ========================================================== */
 
-        /* The photographic treatment: the site's grayscale-to-colour
-           signature, slowed to an editorial pace. */
+        /* The photographic treatment: full colour in rounded frames,
+           with a slow lift on hover. */
         .story-frame {
             overflow: hidden;
             background-color: var(--sunk);
@@ -634,13 +618,11 @@
             width: 100%;
             height: 100%;
             object-fit: cover;
-            filter: grayscale(1);
             transition: filter 900ms cubic-bezier(0.16, 1, 0.3, 1),
                 transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .story-plate:hover .story-photo {
-            filter: grayscale(0);
             transform: scale(1.03);
         }
 
@@ -681,13 +663,11 @@
            enlarged "hoverable" state.
            ========================================================== */
         .quote-card .quote-avatar {
-            filter: grayscale(1);
             transition: filter 700ms cubic-bezier(0.16, 1, 0.3, 1),
                 transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         .quote-card:hover .quote-avatar {
-            filter: grayscale(0);
             transform: scale(1.05);
         }
 
@@ -704,7 +684,7 @@
            sticky, so without this the heading you land on sits underneath
            it. Offset clears the bar plus a little breathing room. */
         .study-anchor {
-            scroll-margin-top: 5.5rem;
+            scroll-margin-top: 6.5rem;
         }
     </style>
 </head>
@@ -716,12 +696,7 @@
         <div class="boot">
             <div class="boot-bar"><span></span></div>
             <div class="boot-top">
-                <span class="boot-wordmark">PRAISE A.</span>
-                <span class="boot-burger"></span>
-            </div>
-            <aside class="boot-side">
-                <div class="boot-name">PRAISE AKINDE</div>
-                <div class="boot-role">// Product Designer &amp; AI-Native Frontend Developer</div>
+                <span class="boot-wordmark">PA</span>
                 <nav class="boot-nav">
                     <span>Work</span>
                     <span>Resume</span>
@@ -729,7 +704,8 @@
                     <span>Writing</span>
                     <span>Contact</span>
                 </nav>
-            </aside>
+                <span class="boot-burger"></span>
+            </div>
         </div>
     </div>
 
