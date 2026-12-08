@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         import { createRoot } from 'react-dom/client';
         import { SITE_ORIGIN, SHARED_OG_PATH, getPageSeo, buildStructuredData } from './seo.js';
+        import TestimonialScroller from './testimonials.jsx';
 
         // --- Components ---
 
@@ -7306,7 +7307,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     </div>
                                 </section>
 
-                                {/* TESTIMONIALS — white cards in a masonry. */}
+                                {/* TESTIMONIALS — original cards in a compact scrolling row. */}
                                 <section id="testimonials" className="py-16 md:py-24">
                                     <div className="max-w-6xl mx-auto px-5 md:px-8">
                                         <Reveal>
@@ -7319,51 +7320,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                             </div>
                                         </Reveal>
 
-                                        {/* Columns rather than a grid: the quotes are very
-                                            different lengths, and this lets each card end
-                                            where its quote ends. */}
-                                        <div className="lg:columns-2 lg:gap-5 [&>div]:break-inside-avoid">
-                                            {testimonials.map((t, i) => (
-                                                <Reveal key={t.name} delay={i * 80}>
-                                                    <figure className={`quote-card card m-0 mb-5 p-6 md:p-8 ${toneForCompany(t.company)}`}>
-                                                        <span
-                                                            className="inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold"
-                                                            style={{ background: 'var(--tone-soft)', color: 'var(--tone-ink)' }}
-                                                        >
-                                                            {t.company}
-                                                        </span>
-
-                                                        <blockquote className="mt-5 space-y-4">
-                                                            {t.quote.map((paragraph, p) => (
-                                                                <p key={p} className="text-[17px] text-body-strong leading-relaxed">
-                                                                    {paragraph}
-                                                                </p>
-                                                            ))}
-                                                        </blockquote>
-
-                                                        <figcaption className="mt-7 pt-6 border-t border-rule flex items-center gap-4">
-                                                            <div className="w-12 h-12 shrink-0 overflow-hidden rounded-full bg-sunk">
-                                                                <img
-                                                                    src={t.photo}
-                                                                    alt={t.name}
-                                                                    width="400"
-                                                                    height="400"
-                                                                    loading="lazy"
-                                                                    decoding="async"
-                                                                    className="quote-avatar w-full h-full object-cover"
-                                                                />
-                                                            </div>
-                                                            <div className="min-w-0">
-                                                                <div className="font-semibold tracking-tight leading-tight">{t.name}</div>
-                                                                <div className="text-sm text-muted mt-0.5">
-                                                                    {t.role}, {t.company}
-                                                                </div>
-                                                            </div>
-                                                        </figcaption>
-                                                    </figure>
-                                                </Reveal>
-                                            ))}
-                                        </div>
+                                        <Reveal>
+                                            <TestimonialScroller testimonials={testimonials} toneForCompany={toneForCompany} />
+                                        </Reveal>
                                     </div>
                                 </section>
 

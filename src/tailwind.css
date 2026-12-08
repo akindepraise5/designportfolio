@@ -1056,6 +1056,35 @@ body {
   -webkit-backdrop-filter: blur(20px);
 }
 
+/* Same testimonial cards and widths, arranged in one native scrolling row.
+   Keep the tiny outer inset so the existing card edges are never clipped. */
+.testimonial-scroller {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: -1px;
+  padding: 1px;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1px;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
+}
+.testimonial-scroller::-webkit-scrollbar { display: none; }
+.testimonial-scroller:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
+.testimonial-track { position: relative; display: flex; align-items: flex-start; gap: 20px; }
+.testimonial-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.testimonial-scroller.is-dragging,
+.testimonial-scroller.is-settling { scroll-snap-type: none; }
+.testimonial-scroller.is-dragging { cursor: grabbing; user-select: none; }
+@media (hover: hover) and (pointer: fine) {
+  .testimonial-scroller { cursor: grab; }
+  .testimonial-scroller.is-dragging { cursor: grabbing; }
+}
+@media (min-width: 1024px) {
+  .testimonial-slide { flex-basis: calc((100% - 20px) / 2); order: var(--testimonial-order); }
+}
+
 /* --------------------------------------------------------------------------
    Motion, only where it tells the reader something:
    - the hero arrives in reading order, its icon tiles popping in last;
