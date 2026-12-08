@@ -17,6 +17,8 @@ assets/Resume/
 node_modules/
 src/
 build.mjs
+prerender.mjs
+scripts/
 tailwind.config.js
 package.json
 package-lock.json

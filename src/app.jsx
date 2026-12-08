@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         import { createRoot } from 'react-dom/client';
+        import { SITE_ORIGIN, SHARED_OG_PATH, getPageSeo, buildStructuredData } from './seo.js';
 
         // --- Components ---
 
@@ -571,13 +572,13 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         two paragraphs, one portrait holding the right edge.
                        ================================================== */}
                     <header className="bg-surface border-b border-rule px-8 md:px-12 lg:px-20 pt-8 md:pt-10 lg:pt-12 pb-16 md:pb-20 lg:pb-24">
-                        <button
-                            onClick={onBack}
+                        <a
+                            href="/" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); onBack(); } }}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted mb-10 md:mb-14 hover:text-ink transition-colors"
                         >
                             <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                             Back to Home
-                        </button>
+                        </a>
 
                         <div className="flex items-baseline justify-between gap-6 border-t border-ink pt-4 mb-10 md:mb-16">
                             <span className="font-mono text-[11px] uppercase tracking-[0.3em] text-ink">About</span>
@@ -1058,13 +1059,13 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                 >
                                     Akindepraise5@gmail.com <ArrowUpRight size={20} />
                                 </a>
-                                <button
-                                    onClick={onBack}
+                                <a
+                                    href="/" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); onBack(); } }}
                                     className="group font-mono text-xs uppercase tracking-widest text-faint hover:text-on-inverse transition-colors inline-flex items-center gap-2 self-start"
                                 >
                                     <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                                     Back to Home
-                                </button>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -1148,10 +1149,10 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                 <div className="min-h-screen pb-6">
                     <div className="max-w-6xl mx-auto px-5 md:px-8">
                         <header className="pt-8 md:pt-14 pb-12 md:pb-16">
-                            <button onClick={onBack} className="pill-btn pill-btn-ghost !py-2 !px-4 !text-sm mb-12 group">
+                            <a href="/" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); onBack(); } }} className="pill-btn pill-btn-ghost !py-2 !px-4 !text-sm mb-12 group">
                                 <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                                 Back to Home
-                            </button>
+                            </a>
                             <Reveal>
                                 <p className="label mb-5">Product Designer • Fintech • AI • Web3</p>
                                 <h1 className="text-6xl md:text-8xl font-bold tracking-[-0.045em] leading-none mb-10">Resume</h1>
@@ -1250,13 +1251,13 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             return (
                 <div className={`min-h-screen bg-ground tone-${project.id}`}>
                     <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
-                        <button
-                            onClick={onBack}
+                        <a
+                            href="/" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); onBack(); } }}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors"
                         >
                             <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                             Back to Works
-                        </button>
+                        </a>
                         <span className="font-bold text-sm tracking-tight hidden md:block pr-3">{project.title}</span>
                     </div>
 
@@ -3338,14 +3339,14 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             return (
                 <div className="min-h-screen bg-ground tone-ewave">
                     <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
-                        <button
-                            onClick={onBack}
+                        <a
+                            href="/" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); onBack(); } }}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                         >
                             <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                             <span className="hidden sm:inline">Back to Works</span>
                             <span className="sm:hidden">Back</span>
-                        </button>
+                        </a>
 
                         <span className="font-bold text-sm tracking-tight hidden md:block">Ewave</span>
 
@@ -4569,14 +4570,14 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         const MindWellCaseStudy = ({ variant = 'short', onBack, onNext, onSwitchVariant, variantHref }) => (
             <div className="min-h-screen bg-ground tone-mindwell">
                 <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
-                    <button
-                        onClick={onBack}
+                    <a
+                        href="/" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); onBack(); } }}
                         className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                     >
                         <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                         <span className="hidden sm:inline">Back to Works</span>
                         <span className="sm:hidden">Back</span>
-                    </button>
+                    </a>
 
                     <span className="font-bold text-sm tracking-tight hidden md:block">MindWell</span>
 
@@ -4618,14 +4619,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         // surface is five shapes, and parse/format below is the single
         // source of truth in both directions.
         //
-        // NOTE: pushState only makes URLs real inside the browser. A pasted
-        // /work/ewave is a fresh request for a path with no file, so the
-        // host has to rewrite unknown paths to index.html — that's what
-        // vercel.json does. Locally, serve with `npx serve -s .`
-        // (http-server has no SPA fallback and will 404).
+        // Each real URL also has a build-time HTML export. Vercel and the
+        // local preview serve those directly and return 404 for unknown URLs.
         // ============================================================
 
         const parseRoute = (pathname) => {
+            if (!getPageSeo(pathname)) return { name: 'notfound', path: pathname };
             const parts = pathname.replace(/\/+$/, '').split('/').filter(Boolean);
             if (parts.length === 0) return { name: 'home' };
             if (parts[0] === 'about') return { name: 'about' };
@@ -4642,6 +4641,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
         const routeToPath = (route) => {
             if (!route) return '/';
+            if (route.name === 'notfound') return route.path;
             if (route.name === 'about') return '/about';
             if (route.name === 'resume') return '/resume';
             if (route.name === 'work') {
@@ -4651,8 +4651,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         };
 
         const sameRoute = (a, b) => routeToPath(a) === routeToPath(b);
-
-        const SITE_ORIGIN = 'https://praiseakinde.dev';
 
         // Contact.
         //
@@ -4665,93 +4663,37 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         // also shows the address on screen, so it can never fail in silence.
         const CONTACT_EMAIL = 'Akindepraise5@gmail.com';
 
-        // Per-route <title> and description. These do reach browser tabs,
-        // bookmarks, history and Googlebot — unlike og:image, which can't be
-        // set from JavaScript in any way a social crawler will see.
-        const routeMeta = (route, projects) => {
-            const fallback = {
-                title: 'Praise Akinde - Product Designer & AI-Native Frontend Developer',
-                description: 'Product Designer & AI-Native Frontend Developer with 4+ years of experience helping startups and businesses craft premium digital experiences through product thinking, visual design, AI workflows, and frontend execution.'
-            };
-            if (!route || route.name === 'home') return fallback;
-            if (route.name === 'about') {
-                return {
-                    title: 'About - Praise Akinde',
-                    description: 'Praise, Unfiltered. Designer, builder, teacher, and perpetually curious. The people, teaching, curiosity and life behind the work.'
-                };
-            }
-            if (route.name === 'resume') {
-                return {
-                    title: 'Resume - Praise Akinde',
-                    description: 'Product Designer with 4+ years of experience designing fintech, AI, SaaS and Web3 products from concept to launch.'
-                };
-            }
-            if (route.name === 'work') {
-                if (route.slug === 'ewave') {
-                    return route.variant === 'full'
-                        ? {
-                            title: 'Ewave, full case study - Praise Akinde',
-                            description: 'The reasoning behind every decision: why the beta asks for nothing, how verification earns the right to ask for more, and the one place I deliberately made the product harder to use.'
-                        }
-                        : {
-                            title: 'Ewave - Praise Akinde',
-                            description: 'Sole Product Designer. I rebuilt a stablecoin product from the ground up and shipped it to real users. 1,000+ transactions, 200+ users, $100K+ processed.'
-                        };
-                }
-                if (route.slug === 'aurevia') {
-                    return route.variant === 'full'
-                        ? {
-                            title: 'Aurevia, full case study - Praise Akinde',
-                            description: 'The reasoning behind each decision: why the dashboard is a list, how an alert becomes a defensible recommendation, and why French came first.'
-                        }
-                        : {
-                            title: 'Aurevia - Praise Akinde',
-                            description: 'An adviser workspace for French wealth managers. Self-initiated, designed in French and English, from the brand to a bilingual prototype.'
-                        };
-                }
-                if (route.slug === 'mindwell') {
-                    return route.variant === 'full'
-                        ? {
-                            title: 'MindWell, full case study - Praise Akinde',
-                            description: 'I built the wrong product first. The research that changed it, the rebuild, the AI model change, the privacy architecture, the build in Claude Code, and what I would fix next.'
-                        }
-                        : {
-                            title: 'MindWell - Praise Akinde',
-                            description: 'A private AI wellness companion for university students. Researched, designed, built and tested solo. SUS 87.7 out of 100, 87.7% task completion.'
-                        };
-                }
-                const project = (projects || []).find(p => p.id === route.slug);
-                if (project) {
-                    return {
-                        title: `${project.title} - Praise Akinde`,
-                        description: project.desc || fallback.description
-                    };
-                }
-            }
-            return fallback;
+        // The build uses this same data to send the right metadata in the
+        // original HTML. Keep it in sync during client-side navigation too.
+        const routeMeta = (route) => getPageSeo(routeToPath(route)) || {
+            title: 'Page not found | Praise Akinde',
+            description: 'This page could not be found. Explore Praise Akinde’s product design and design engineering portfolio.',
+            noindex: true
         };
 
-        const applyRouteMeta = (route, projects) => {
-            const meta = routeMeta(route, projects);
-            const url = SITE_ORIGIN + routeToPath(route);
+        const applyRouteMeta = (route) => {
+            const meta = routeMeta(route);
+            const pathname = routeToPath(route);
+            const url = SITE_ORIGIN + pathname;
             document.title = meta.title;
-
             const set = (id, attr, value) => {
                 const el = document.getElementById(id);
                 if (el) el.setAttribute(attr, value);
             };
-            const desc = document.querySelector('meta[name="description"]');
-            if (desc) desc.setAttribute('content', meta.description);
-
+            document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
             set('meta-og-title', 'content', meta.title);
             set('meta-og-description', 'content', meta.description);
             set('meta-og-url', 'content', url);
+            set('meta-og-image', 'content', SITE_ORIGIN + SHARED_OG_PATH);
             set('meta-tw-title', 'content', meta.title);
             set('meta-tw-description', 'content', meta.description);
-            set('meta-canonical', 'href', url);
-
-            // Share images stay on the same brand card declared in index.html,
-            // including after navigating between case studies and the homepage.
+            document.querySelector('meta[name="twitter:image"]')?.setAttribute('content', SITE_ORIGIN + SHARED_OG_PATH);
+            set('meta-robots', 'content', meta.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
+            const canonical = document.getElementById('meta-canonical');
+            if (meta.noindex) canonical?.removeAttribute('href');
+            else canonical?.setAttribute('href', url);
+            const graph = document.getElementById('page-structured-data');
+            if (graph) graph.textContent = JSON.stringify(buildStructuredData(pathname) || {});
         };
 
         // Which mapped section is currently at the top of the viewport.
@@ -6009,14 +5951,14 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             return (
                 <div className="min-h-screen bg-ground tone-aurevia">
                     <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
-                        <button
-                            onClick={onBack}
+                        <a
+                            href="/" onClick={(event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && event.button === 0) { event.preventDefault(); onBack(); } }}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                         >
                             <ArrowLeft size={14} className="group-hover:-translate-x-1 transition-transform" />
                             <span className="hidden sm:inline">Back to Works</span>
                             <span className="sm:hidden">Back</span>
-                        </button>
+                        </a>
 
                         <span className="font-bold text-sm tracking-tight hidden md:block">Aurevia</span>
 
@@ -6669,6 +6611,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     desc: "An adviser workspace for French wealth managers. Self-initiated, designed in French and English.",
                     outcome: "7 screens · 2 languages · Brand, system and prototype",
                     image: "/assets/work/aurevia/cs-01-hero.jpg",
+                    imageAlt: "Aurevia wealth management dashboard displayed on a tablet",
                     year: "2026",
                     role: "Solo Product Designer",
                     client: "Self-initiated, fictional",
@@ -6682,6 +6625,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     title: "Ewave",
                     desc: "A stablecoin financial product, from redesign to a live beta moving real money",
                     image: "/assets/ewave/hero.jpg",
+                    imageAlt: "Ewave stablecoin wallet and financial dashboard across desktop and mobile",
                     imageWebp: "/assets/ewave/hero.webp",
                     year: "2025",
                     role: "Sole Product Designer",
@@ -6695,6 +6639,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     title: "MindWell",
                     desc: "A private AI wellness companion for university students. Researched, designed, built and tested solo",
                     image: "/assets/mindwell/hero.jpg",
+                    imageAlt: "MindWell AI wellness website displayed on a desktop monitor",
                     imageWebp: "/assets/mindwell/hero.webp",
                     year: "2025",
                     role: "Product Designer · UX Researcher · AI-assisted Developer",
@@ -6709,6 +6654,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     longDesc: "SwiftConnect started as a utility for vendors: a tool for buying and reselling airtime and data and paying utility bills at a margin. It worked, but it only spoke to one kind of user. Working closely with the founders, I was brought in to expand it into a product that everyday people could use too, without losing the vendors it was built for. I designed the new experience from scratch, as a full Nigerian fintech app.",
                     path: "./work/swiftconnect",
                     image: "/assets/swiftconnect_banner.png",
+                    imageAlt: "SwiftConnect payments website and web app on desktop and tablet",
                     year: "2024",
                     role: "Product Designer & AI-Native Frontend Developer",
                     client: "Swift Connect",
@@ -6759,6 +6705,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     longDesc: "WashHub is a laundry service you reach by scanning a barcode, placed somewhere you already are, like a gym. The scan opens a web app in your browser, no download and no account wall to get started. From there you tell WashHub what you want washed, it gets picked up, and you track it until it comes back clean. I designed the experience from scratch as a web app built for that scan-and-go moment.",
                     path: "/work/washhub",
                     image: "/assets/washhub_banner.png",
+                    imageAlt: "WashHub laundry app displayed on a mobile phone",
                     prototypeLink: "https://www.figma.com/proto/65io0kqYq8c54rg7Ygi04n/Fadson?page-id=146%3A2873&node-id=146-3504&viewport=173%2C294%2C0.11&t=BlUOgwqLBCwkmlNM-1&scaling=scale-down&content-scaling=fixed&starting-point-node-id=146%3A3131",
                     year: "2025",
                     role: "Product Designer (sole)",
@@ -6792,6 +6739,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     // than letting a reader find out after they have left.
                     hostedOn: "Behance",
                     image: "/assets/greenwaste_banner.png",
+                    imageAlt: "Green Waste sustainable waste management product design",
                     year: "2023",
                     role: "Lead Product Designer & Design Engineer",
                     client: "Hackathon Project",
@@ -7136,12 +7084,12 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                                 </p>
 
                                                 <div className="hero-in mt-10 flex flex-wrap items-center gap-3" style={{ '--d': '180ms' }}>
-                                                    <button onClick={() => handleNavClick('work')} className="pill-btn pill-btn-solid">
+                                                    <a href="#work" onClick={(event) => { event.preventDefault(); handleNavClick('work'); }} className="pill-btn pill-btn-solid">
                                                         View selected work <ArrowRight size={16} />
-                                                    </button>
-                                                    <button onClick={() => handleNavClick('contact')} className="pill-btn pill-btn-ghost">
+                                                    </a>
+                                                    <a href="#contact" onClick={(event) => { event.preventDefault(); handleNavClick('contact'); }} className="pill-btn pill-btn-ghost">
                                                         Start a project <ArrowDownRight size={16} />
-                                                    </button>
+                                                    </a>
                                                 </div>
                                             </div>
                                         </Reveal>
@@ -7222,7 +7170,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                                                             {project.imageWebp && <source srcSet={project.imageWebp} type="image/webp" />}
                                                                             <img
                                                                                 src={project.image}
-                                                                                alt={project.title}
+                                                                                alt={project.imageAlt || project.title}
                                                                                 loading="lazy"
                                                                                 decoding="async"
                                                                                 className="w-full h-full object-cover"

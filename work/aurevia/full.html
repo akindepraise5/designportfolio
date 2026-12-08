@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-DSMCDYXV2P"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-DSMCDYXV2P');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- ==========================================================
+         SCROLL ENGINE + SHARED LAYOUT WATCHER
+         Deliberately a plain inline script rather than part of the
+         bundle, for three reasons:
+
+         1. history.scrollRestoration has to be set before the browser
+            makes its own restore attempt, which happens before a
+            module script has finished executing.
+         2. The document has NO scrollable height until React mounts
+            (the boot shell is position:fixed), so a saved offset
+            cannot be applied then. The engine keeps retrying as the
+            page grows, since webfonts and images land after paint.
+         3. The abort listeners must be live during that whole window,
+            so a reader who starts scrolling is never yanked later.
+
+         Position is kept in history.state, which survives a reload and
+         is not localStorage/sessionStorage.
+         ========================================================== -->
+    <script>
+        (function () {
+            'use strict';
+            try {
+                /* ---- one ResizeObserver, shared with the reveal system ---- */
+                var watchers = new Set();
+                var observer = null;
+                window.__layout = {
+                    watch: function (fn) {
+                        watchers.add(fn);
+                        if (!observer && typeof ResizeObserver !== 'undefined') {
+                            observer = new ResizeObserver(function () {
+                                watchers.forEach(function (w) { w(); });
+                            });
+                            observer.observe(document.documentElement);
+                        }
+                        return function () { watchers.delete(fn); };
+                    },
+                    notify: function () { watchers.forEach(function (w) { w(); }); }
+                };
+
+                var BUDGET_MS = 8000, CEILING_MS = 25000, QUIET_MS = 400, TOL_PX = 2;
+                var state = 'idle', pending = 0, appliedOnce = false;
+                var budget = BUDGET_MS;   // per-run; never overwrite the constant
+                var deadline = 0, ceiling = 0, lastGrowth = 0, lastHeight = 0;
+                var unwatch = null, settleTimer = 0, timers = [];
+                var lastWritten = -1, writeTimer = 0, writeScheduled = false;
+
+                function docHeight() {
+                    return Math.max(
+                        document.documentElement.scrollHeight,
+                        document.body ? document.body.scrollHeight : 0
+                    );
+                }
+                function scrollMax() { return docHeight() - window.innerHeight; }
+
+                /* ---- reading position, out of the current history entry ---- */
+                if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+                if (!history.state) {
+                    history.replaceState({ scrollY: 0, path: location.pathname }, '');
+                }
+                var saved = history.state;
+                if (saved && typeof saved.scrollY === 'number' && saved.scrollY > 0 &&
+                    (!saved.path || saved.path === location.pathname)) {
+                    pending = saved.scrollY;
+                }
+
+                /* ---- user intent cancels the restore ---- */
+                var SCROLL_KEYS = {
+                    PageUp: 1, PageDown: 1, Home: 1, End: 1,
+                    ArrowUp: 1, ArrowDown: 1, ' ': 1, Spacebar: 1
+                };
+                function isField(el) {
+                    if (!el || !el.tagName) return false;
+                    return el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' ||
+                        el.tagName === 'SELECT' || el.isContentEditable;
+                }
+                function onIntent(event) {
+                    if (state !== 'restoring') return;
+                    if (event && event.type === 'keydown') {
+                        if (!SCROLL_KEYS[event.key]) return;
+                        if (isField(event.target)) return;
+                    }
+                    // While the page cannot move, a gesture cannot express a
+                    // reading position. Aborting here would strand the reader
+                    // at the top, which is the bug this exists to fix.
+                    if (!appliedOnce && scrollMax() <= 0) return;
+                    stop('aborted');
+                }
+
+                function teardown() {
+                    if (unwatch) { unwatch(); unwatch = null; }
+                    clearTimeout(settleTimer);
+                    settleTimer = 0;
+                    timers.forEach(clearTimeout);
+                    timers = [];
+                    window.removeEventListener('load', attempt);
+                    document.removeEventListener('visibilitychange', onVisible);
+                    window.removeEventListener('wheel', onIntent, true);
+                    window.removeEventListener('touchmove', onIntent, true);
+                    window.removeEventListener('keydown', onIntent, true);
+                }
+                function stop(next) {
+                    if (state !== 'restoring') return;
+                    state = next;
+                    teardown();
+                }
+                function onVisible() { if (!document.hidden) attempt(); }
+
+                function attempt() {
+                    if (state !== 'restoring') return;
+                    var t = performance.now();
+                    var h = docHeight();
+                    if (h !== lastHeight) { lastHeight = h; lastGrowth = t; }
+
+                    var max = h - window.innerHeight;
+                    if (max > 0) {
+                        // The settling budget starts here, not at page parse.
+                        // Until the document is scrollable nothing can happen,
+                        // and on a slow device React can take longer to mount
+                        // than the whole budget — which used to expire against
+                        // an empty page and give up before the content existed.
+                        if (deadline === 0) deadline = t + budget;
+
+                        var desired = Math.min(pending, max);
+                        if (Math.abs(window.scrollY - desired) > TOL_PX) {
+                            window.scrollTo(0, desired);
+                            appliedOnce = true;
+                            // Let the reveals re-measure at the new offset now,
+                            // instead of sitting invisible until their timers.
+                            window.__layout.notify();
+                        }
+                        // Settled means: on the real target AND the document has
+                        // stopped growing. Stopping the moment we hit the number
+                        // would declare victory on a clamp.
+                        if (max >= pending && t - lastGrowth > QUIET_MS) return stop('done');
+                        if (t > deadline) return stop('done');
+
+                        // Re-check once the page has been quiet, rather than
+                        // polling every frame.
+                        clearTimeout(settleTimer);
+                        settleTimer = setTimeout(attempt, QUIET_MS + 20);
+                    }
+                    // Hard ceiling so a page that never becomes scrollable, or a
+                    // hidden tab, cannot leave this running forever.
+                    if (t > ceiling) return stop('done');
+                }
+
+                function begin(target, runBudget) {
+                    var now = performance.now();
+                    pending = target;
+                    state = 'restoring';
+                    appliedOnce = false;
+                    budget = runBudget || BUDGET_MS;
+                    deadline = 0;                       // armed once the page can scroll
+                    ceiling = now + CEILING_MS;
+                    lastHeight = docHeight();
+                    lastGrowth = now;
+
+                    unwatch = window.__layout.watch(attempt);
+                    window.addEventListener('load', attempt);
+                    document.addEventListener('visibilitychange', onVisible);
+                    window.addEventListener('wheel', onIntent, { passive: true, capture: true });
+                    window.addEventListener('touchmove', onIntent, { passive: true, capture: true });
+                    window.addEventListener('keydown', onIntent, true);
+                    if (document.fonts && document.fonts.ready) {
+                        document.fonts.ready.then(attempt).catch(function () { });
+                    }
+                    // The ResizeObserver catches document growth precisely, so
+                    // there is no polling loop here — an rAF chain that measured
+                    // scrollHeight every frame forced a synchronous layout on
+                    // each one and measurably slowed the JSX compile. These are
+                    // the backstop for background tabs, where rAF and observers
+                    // are throttled.
+                    [0, 60, 150, 400, 1000, 2000, 4000, 7000, 11000, 16000, 22000].forEach(function (ms) {
+                        timers.push(setTimeout(attempt, ms));
+                    });
+                    attempt();
+                }
+
+                /* ---- persistence ---- */
+                function write(y) {
+                    // Never persist our own clamped position mid-restore, or the
+                    // target is overwritten with 0 and there is nothing to aim at.
+                    if (state === 'restoring') return;
+                    y = Math.round(y);
+                    if (y === lastWritten) return;
+                    lastWritten = y;
+                    try {
+                        var next = {};
+                        var cur = history.state || {};
+                        for (var k in cur) next[k] = cur[k];
+                        next.scrollY = y;
+                        next.path = location.pathname;
+                        history.replaceState(next, '');
+                    } catch (e) { /* rate limited; the next write catches up */ }
+                }
+
+                window.addEventListener('scroll', function () {
+                    if (writeScheduled) return;
+                    writeScheduled = true;
+                    requestAnimationFrame(function () {
+                        writeScheduled = false;
+                        if (writeTimer) return;
+                        write(window.scrollY);
+                        writeTimer = setTimeout(function () {
+                            writeTimer = 0;
+                            write(window.scrollY);
+                        }, 400);
+                    });
+                }, { passive: true });
+
+                // The write that actually makes reload work.
+                window.addEventListener('pagehide', function () { write(window.scrollY); });
+                document.addEventListener('visibilitychange', function () {
+                    if (document.visibilityState === 'hidden') write(window.scrollY);
+                });
+                // Coming back through the bfcache: the browser already restored.
+                window.addEventListener('pageshow', function (event) {
+                    if (event.persisted) stop('done');
+                });
+
+                window.__scroll = {
+                    start: function () { if (state === 'restoring') attempt(); },
+                    cancel: function () { stop('cancelled'); },
+                    restoreTo: function (y, options) {
+                        stop('cancelled');
+                        if (!(y > 0)) { window.scrollTo(0, 0); return; }
+                        begin(y, (options && options.budget) || 1500);
+                    },
+                    get state() { return state; },
+                    get target() { return pending; }
+                };
+
+                if (pending > 0) begin(pending, BUDGET_MS);
+                else state = 'done';
+            } catch (e) {
+                // Degrade to the previous behaviour rather than break the page.
+                window.__layout = window.__layout || { watch: function () { return function () { }; }, notify: function () { } };
+                window.__scroll = window.__scroll || {
+                    start: function () { }, cancel: function () { },
+                    restoreTo: function (y) { window.scrollTo(0, y || 0); },
+                    get state() { return 'done'; }, get target() { return 0; }
+                };
+            }
+        })();
+    </script>
+
+    <link rel="icon" type="image/x-icon" href="/assets/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+    <title>Aurevia: Full Product Design Case Study | Praise Akinde</title>
+    <meta name="description"
+        content="Read the full Aurevia case study: how Praise Akinde shaped an adviser workspace through dashboard priorities, client recommendations and bilingual design.">
+    <meta name="author" content="Praise Akinde">
+    <meta id="meta-robots" name="robots" content="index, follow, max-image-preview:large">
+
+    <!-- The build writes route-specific metadata into every HTML export.
+         Client navigation uses the same shared SEO data. -->
+    <meta id="meta-og-title" property="og:title" content="Aurevia: Full Product Design Case Study | Praise Akinde">
+    <meta id="meta-og-description" property="og:description"
+        content="Read the full Aurevia case study: how Praise Akinde shaped an adviser workspace through dashboard priorities, client recommendations and bilingual design.">
+    <meta property="og:type" content="website">
+    <meta id="meta-og-url" property="og:url" content="https://www.praiseakinde.dev/work/aurevia/full">
+    <meta property="og:site_name" content="Praise Akinde">
+    <meta id="meta-og-image" property="og:image" content="https://www.praiseakinde.dev/assets/og/praise-akinde-og-premium.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Praise Akinde — Product designer &amp; design engineer. I design things and make them work. praiseakinde.dev">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta id="meta-tw-title" name="twitter:title" content="Aurevia: Full Product Design Case Study | Praise Akinde">
+    <meta id="meta-tw-description" name="twitter:description"
+        content="Read the full Aurevia case study: how Praise Akinde shaped an adviser workspace through dashboard priorities, client recommendations and bilingual design.">
+    <meta name="twitter:image" content="https://www.praiseakinde.dev/assets/og/praise-akinde-og-premium.png">
+    <meta name="twitter:image:alt" content="Praise Akinde — Product designer &amp; design engineer. I design things and make them work. praiseakinde.dev">
+    <meta name="twitter:creator" content="@akindepraise_">
+    <link id="meta-canonical" rel="canonical" href="https://www.praiseakinde.dev/work/aurevia/full">
+
+    <!-- JSON-LD Structured Data -->
+    <script id="page-structured-data" type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://www.praiseakinde.dev/#person","name":"Praise Akinde","url":"https://www.praiseakinde.dev/","jobTitle":"Product Designer & Design Engineer","description":"Product designer and design engineer creating web and mobile experiences through research, product thinking, interface design and frontend development.","image":"https://www.praiseakinde.dev/assets/about/story-closing-portrait.jpg","sameAs":["https://www.linkedin.com/in/akindepraise/","https://x.com/akindepraise_","https://www.behance.net/akindepraise_","https://dribbble.com/akindepraise_"],"knowsAbout":["Product Design","Design Engineering","UX Design","User Research","Design Systems","Frontend Development","AI-assisted Product Development"]},{"@type":"WebSite","@id":"https://www.praiseakinde.dev/#website","url":"https://www.praiseakinde.dev/","name":"Praise Akinde","description":"The product design and design engineering portfolio of Praise Akinde.","inLanguage":"en","publisher":{"@id":"https://www.praiseakinde.dev/#person"}},{"@type":"CreativeWork","@id":"https://www.praiseakinde.dev/work/aurevia/full#case-study","name":"Aurevia: Full Product Design Case Study","url":"https://www.praiseakinde.dev/work/aurevia/full","description":"Read the full Aurevia case study: how Praise Akinde shaped an adviser workspace through dashboard priorities, client recommendations and bilingual design.","author":{"@id":"https://www.praiseakinde.dev/#person"},"mainEntityOfPage":{"@id":"https://www.praiseakinde.dev/work/aurevia/full#webpage"},"inLanguage":"en","image":"https://www.praiseakinde.dev/assets/work/aurevia/cs-01-hero.jpg"},{"@type":"BreadcrumbList","@id":"https://www.praiseakinde.dev/work/aurevia/full#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.praiseakinde.dev/"},{"@type":"ListItem","position":2,"name":"Aurevia","item":"https://www.praiseakinde.dev/work/aurevia"},{"@type":"ListItem","position":3,"name":"Full case study","item":"https://www.praiseakinde.dev/work/aurevia/full"}]},{"@type":"WebPage","@id":"https://www.praiseakinde.dev/work/aurevia/full#webpage","url":"https://www.praiseakinde.dev/work/aurevia/full","name":"Aurevia: Full Product Design Case Study | Praise Akinde","description":"Read the full Aurevia case study: how Praise Akinde shaped an adviser workspace through dashboard priorities, client recommendations and bilingual design.","inLanguage":"en","isPartOf":{"@id":"https://www.praiseakinde.dev/#website"},"author":{"@id":"https://www.praiseakinde.dev/#person"},"primaryImageOfPage":{"@type":"ImageObject","url":"https://www.praiseakinde.dev/assets/og/praise-akinde-og-premium.png","width":1200,"height":630},"mainEntity":{"@id":"https://www.praiseakinde.dev/work/aurevia/full#case-study"},"breadcrumb":{"@id":"https://www.praiseakinde.dev/work/aurevia/full#breadcrumb"}}]}</script>
+
+    <!-- Tailwind, generated at build time by build.mjs. This used to be the
+         Play CDN, which shipped a compiler to every visitor and generated the
+         stylesheet at runtime, after React had already rendered. The
+         preconnects that used to live here are gone with it: the page no
+         longer assembles itself from other people's origins. -->
+    <link rel="stylesheet" href="/assets/tailwind.css">
+
+    <!-- Theme, before first paint.
+         The stored value is only ever "light" or "dark" — an explicit
+         override. Anyone who has not chosen has nothing stored and falls
+         through to prefers-color-scheme in the stylesheet, so they keep
+         following their OS. This has to run inline and synchronously here,
+         after the stylesheet and before any content, or the page paints in
+         the wrong theme and visibly corrects itself. -->
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('pa-theme');
+                if (saved === 'light' || saved === 'dark') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                }
+            } catch (e) { /* private mode: follow the OS */ }
+        })();
+    </script>
+    <meta name="theme-color" content="#FAF9F6">
+    <noscript><style>.custom-cursor{display:none!important}</style></noscript>
+
+    <!-- Google Fonts.
+         Loaded non-blocking. A stylesheet link blocks the first paint even
+         with display=swap, which only governs the font files. The body has a
+         sans-serif fallback, so text paints immediately and reflows to Inter
+         when it arrives. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600&display=swap">
+    <noscript>
+        <link rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;600&display=swap">
+    </noscript>
+
+    <style>
+        :root {
+            /* Aliases onto the theme tokens in assets/tailwind.css, so every
+               shell rule that already used them themes without further edits. */
+            --bg-color: var(--ground);
+            --text-color: var(--ink);
+            --border-color: var(--rule);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            -webkit-font-smoothing: antialiased;
+            /* The real pointer stays visible. The system cursor used to be
+               hidden here, which left the custom ring as the only thing on
+               screen — and the ring relied on blend modes, so over some
+               backgrounds and inside blurred or clipped layers it vanished
+               and took the pointer with it. The ring is now an accent on top
+               of a cursor that is always there. */
+        }
+
+        @media (pointer: coarse) {
+            .custom-cursor {
+                display: none;
+            }
+        }
+
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ==========================================================
+           BOOT SHELL
+           The document used to ship an empty #root, so there was
+           literally nothing for the browser to paint until React had
+           downloaded, compiled and mounted. First contentful paint was
+           never firing at all, and on a mid-range device that meant
+           several seconds of blank white page: the visitor's reasonable
+           conclusion is that the site is broken.
+
+           So the chrome now ships as real markup inside #root and is
+           styled here rather than by Tailwind, which is itself a runtime
+           dependency. It paints on the first frame. React clears #root
+           when it mounts and replaces this with the identical live
+           chrome, so the swap is invisible.
+
+           Kept deliberately small: only what is identical on every route.
+           ========================================================== */
+        .boot {
+            position: fixed;
+            inset: 0;
+            background: var(--bg-color);
+        }
+
+        .boot-top {
+            position: absolute;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            padding: 6px 8px 6px 6px;
+            border-radius: 999px;
+            background: var(--surface);
+            box-shadow: 0 0 0 1px var(--border-color), var(--shadow-bar);
+            white-space: nowrap;
+        }
+
+        .boot-wordmark {
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            background: var(--text-color);
+            color: var(--surface);
+            font-weight: 700;
+            font-size: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .boot-nav {
+            display: none;
+            gap: 1.25rem;
+            padding-right: 0.75rem;
+        }
+
+        .boot-nav span {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--muted);
+        }
+
+        .boot-burger {
+            width: 18px;
+            height: 2px;
+            margin: 0 8px;
+            background: var(--text-color);
+            box-shadow: 0 6px 0 var(--text-color), 0 -6px 0 var(--text-color);
+        }
+
+        @media (min-width: 768px) {
+            .boot-nav { display: flex; }
+            .boot-burger { display: none; }
+        }
+
+        /* A quiet signal that work is happening, in the site's own ink. */
+        .boot-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            overflow: hidden;
+        }
+
+        .boot-bar span {
+            display: block;
+            width: 40%;
+            height: 100%;
+            background: var(--text-color);
+            animation: boot-slide 1.1s ease-in-out infinite;
+        }
+
+        @keyframes boot-slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(350%); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .boot-bar span {
+                animation: none;
+                width: 100%;
+                opacity: 0.25;
+            }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--rule-strong);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--muted);
+        }
+
+        .marquee-container {
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .marquee-content {
+            display: inline-block;
+            animation: marquee 40s linear infinite;
+        }
+
+        @keyframes marquee {
+            0% {
+                transform: translateX(0);
+            }
+
+            100% {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* Mobile Menu Animation */
+        .mobile-menu-enter {
+            transform: translateY(-100%);
+            opacity: 0;
+        }
+
+        .mobile-menu-enter-active {
+            transform: translateY(0);
+            opacity: 1;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .mobile-menu-exit {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        .mobile-menu-exit-active {
+            transform: translateY(-100%);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Custom cursor ring.
+           No blend mode any more: `mix-blend-mode: difference` vanished
+           against mid-tones, and it is dropped entirely inside elements that
+           create their own stacking context — backdrop-blur bars, clipped
+           and transformed containers, video. A dark ring with a light halo
+           is legible on the light ground, the #111 sections and photography
+           alike, with no guesswork.
+           The centre dot is gone because the real pointer now sits there. */
+        .custom-cursor {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 22px;
+            height: 22px;
+            border: 1.5px solid rgba(17, 17, 17, 0.55);
+            box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.65);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                height 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                opacity 0.2s ease;
+            opacity: 0.85;
+        }
+
+        .custom-cursor.hovered {
+            width: 46px;
+            height: 46px;
+            opacity: 1;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .custom-cursor {
+                transition: none;
+            }
+        }
+
+        /* ==========================================================
+           ABOUT — "Praise, Unfiltered"
+           Everything here is namespaced to .story-* and only ever
+           applied inside the About page. No global rules change.
+           ========================================================== */
+
+        /* The photographic treatment: full colour in rounded frames,
+           with a slow lift on hover. */
+        .story-frame {
+            overflow: hidden;
+            background-color: var(--sunk);
+        }
+
+        .story-photo {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: filter 900ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .story-plate:hover .story-photo {
+            transform: scale(1.03);
+        }
+
+        /* Captions sit quietly under the frame and step forward on hover.
+           They stay recessive through size, weight and tracking rather than
+           low opacity, so they keep a readable contrast ratio. */
+        .story-note {
+            transition: color 500ms ease;
+        }
+
+        .story-plate:hover .story-note {
+            color: var(--ink);
+        }
+
+        /* Mask reveal for the chapter headlines. */
+        .story-mask {
+            overflow: hidden;
+        }
+
+        .story-mask>* {
+            padding-bottom: 0.12em;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .story-photo,
+            .story-plate:hover .story-photo {
+                transition: none;
+                transform: none;
+            }
+        }
+
+        /* ==========================================================
+           TESTIMONIALS — home page
+           The same grayscale-to-colour reveal the rest of the site
+           uses. Deliberately NOT `.group`: these blocks aren't
+           clickable, so they shouldn't put the cursor in its
+           enlarged "hoverable" state.
+           ========================================================== */
+        .quote-card .quote-avatar {
+            transition: filter 700ms cubic-bezier(0.16, 1, 0.3, 1),
+                transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .quote-card:hover .quote-avatar {
+            transform: scale(1.05);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+
+            .quote-card .quote-avatar,
+            .quote-card:hover .quote-avatar {
+                transition: none;
+                transform: none;
+            }
+        }
+
+        /* Jump targets on the Ewave case study. The case study header is
+           sticky, so without this the heading you land on sits underneath
+           it. Offset clears the bar plus a little breathing room. */
+        .study-anchor {
+            scroll-margin-top: 6.5rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="root">
+        <!-- APP_CONTENT_START -->
+<div class="min-h-screen"><div class="custom-cursor hidden md:block"></div><a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:bg-inverse focus:text-on-inverse focus:px-4 focus:py-2 focus:rounded-full focus:text-sm">Skip to content</a><div inert="" aria-hidden="true" class="fixed inset-0 z-40 glass-ground pt-24 px-4 md:hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] -translate-y-6 opacity-0 pointer-events-none"><nav class="card p-2 flex flex-col" aria-label="Main"><a href="/#work" class="flex justify-between items-center rounded-[20px] px-5 py-4 text-2xl font-semibold tracking-tight hover:bg-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring">Work<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" class="text-faint" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"></path></svg></a><a href="/resume" class="flex justify-between items-center rounded-[20px] px-5 py-4 text-2xl font-semibold tracking-tight hover:bg-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring">Resume<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" class="text-faint" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"></path></svg></a><a href="/about" class="flex justify-between items-center rounded-[20px] px-5 py-4 text-2xl font-semibold tracking-tight hover:bg-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring">About<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" class="text-faint" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"></path></svg></a><a href="https://medium.com/@akindepraise5" target="_blank" rel="noopener noreferrer" class="flex justify-between items-center rounded-[20px] px-5 py-4 text-2xl font-semibold tracking-tight hover:bg-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring">Writing<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" class="text-faint" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"></path></svg></a><a href="/#contact" class="flex justify-between items-center rounded-[20px] px-5 py-4 text-2xl font-semibold tracking-tight hover:bg-sunk focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring">Contact<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" class="text-faint" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"></path></svg></a></nav><div class="mt-6 card p-5 flex flex-wrap items-center justify-between gap-4"><div class="flex gap-4 text-base font-medium"><a href="https://x.com/akindepraise_" target="_blank" rel="noopener noreferrer">X</a><a href="https://www.linkedin.com/in/akindepraise/" target="_blank" rel="noopener noreferrer">LinkedIn</a><a href="mailto:Akindepraise5@gmail.com">Email</a></div><div class=""><div role="group" aria-label="Colour theme" class="inline-flex items-center gap-0.5 rounded-full bg-sunk p-1"><button type="button" aria-pressed="true" title="System" class="flex items-center justify-center w-7 h-7 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring bg-surface text-ink [box-shadow:var(--shadow-control)]"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" class="" aria-hidden="true" focusable="false"><path d="M208,40H48A24,24,0,0,0,24,64V176a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V64A24,24,0,0,0,208,40Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H208a8,8,0,0,1,8,8Zm-48,48a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,224Z"></path></svg><span class="sr-only">System</span></button><button type="button" aria-pressed="false" title="Light" class="flex items-center justify-center w-7 h-7 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring text-muted hover:text-ink"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" class="" aria-hidden="true" focusable="false"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"></path></svg><span class="sr-only">Light</span></button><button type="button" aria-pressed="false" title="Dark" class="flex items-center justify-center w-7 h-7 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring text-muted hover:text-ink"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" class="" aria-hidden="true" focusable="false"><path d="M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z"></path></svg><span class="sr-only">Dark</span></button></div></div></div></div><main id="main" class=""><span tabindex="-1" class="sr-only" aria-live="polite">Aurevia: Full Product Design Case Study | Praise Akinde</span><div class="min-h-screen bg-ground tone-aurevia"><div class="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5"><a href="/" class="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="14" height="14" fill="currentColor" class="group-hover:-translate-x-1 transition-transform" aria-hidden="true" focusable="false"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg><span class="hidden sm:inline">Back to Works</span><span class="sm:hidden">Back</span></a><span class="font-bold text-sm tracking-tight hidden md:block">Aurevia</span><div class="flex items-center rounded-full bg-sunk p-1" role="group" aria-label="Case study length"><a href="/work/aurevia" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring text-muted hover:text-ink">Short</a><a href="/work/aurevia/full" aria-current="page" class="rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring bg-surface text-ink [box-shadow:var(--shadow-control)]">Full</a></div></div><div><header class="px-6 md:px-12 py-16 md:py-24"><div class="max-w-5xl mx-auto"><div class="max-w-3xl"><div class="story-mask "><div class=" translate-y-0"><h1 class="text-6xl md:text-7xl lg:text-8xl font-bold tracking-tighter mb-8 text-ink leading-[0.9]">Aurevia</h1></div></div><div class="transform  opacity-100 translate-y-0 "><p class="text-xl md:text-2xl text-body leading-relaxed">Solo product designer. I designed a workspace that tells French wealth advisers what to look at first, from the brand to a bilingual prototype.</p></div></div><div class="mt-16 border-t border-b border-rule py-8"><div class="transform  opacity-100 translate-y-0 "><div class="grid grid-cols-2 md:grid-cols-4 gap-8"><div><span class="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Role</span><span class="font-medium text-sm md:text-base">Solo Product Designer</span></div><div><span class="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Period</span><span class="font-medium text-sm md:text-base">2026</span></div><div><span class="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Client</span><span class="font-medium text-sm md:text-base">Self-initiated, fictional</span></div><div><span class="font-mono text-[10px] uppercase tracking-widest text-muted block mb-2">Market</span><span class="font-medium text-sm md:text-base">France</span></div></div></div></div><div class="transform  opacity-100 translate-y-0 "><p class="mt-8 font-mono text-[11px] uppercase tracking-[0.18em] text-muted leading-loose max-w-3xl">Product strategy · UX/UI · Brand identity · Design system · Bilingual prototype</p></div><div class="transform  opacity-100 translate-y-0 "><div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-12"><div class="card p-5 md:p-6"><div class="text-3xl md:text-[44px] font-medium tracking-[-0.04em] leading-none text-ink tabular-nums">7</div><div class="text-[13px] text-muted mt-3 leading-snug">Screens in one flow</div></div><div class="card p-5 md:p-6"><div class="text-3xl md:text-[44px] font-medium tracking-[-0.04em] leading-none text-ink tabular-nums">2</div><div class="text-[13px] text-muted mt-3 leading-snug">Languages, every screen</div></div><div class="card p-5 md:p-6"><div class="text-3xl md:text-[44px] font-medium tracking-[-0.04em] leading-none text-ink tabular-nums">1</div><div class="text-[13px] text-muted mt-3 leading-snug">Household, every number adds up</div></div><div class="card p-5 md:p-6"><div class="text-3xl md:text-[44px] font-medium tracking-[-0.04em] leading-none text-ink tabular-nums">100–150</div><div class="text-[13px] text-muted mt-3 leading-snug">Households per adviser</div></div></div></div><div class="transform  opacity-100 translate-y-0 "><div class="mt-14 border-t border-ink pt-8 max-w-3xl"><span class="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">// The short version</span><p class="text-xl md:text-2xl text-ink leading-relaxed">French wealth advisers already have tools that collect their clients’ data. What they don’t have is a tool that tells them where to look. I designed Aurevia to do that, for one adviser preparing one Thursday meeting, in French first and English second. It is self-initiated and fictional, and every screen exists in both languages.</p></div></div></div></header><div class="px-6 md:px-12 mb-16 md:mb-24"><div class="max-w-5xl mx-auto"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-01-hero.webp" type="image/webp"><img src="/assets/work/aurevia/cs-01-hero.jpg" alt="The Aurevia tableau de bord in French: a ranked list of households needing attention, with assets under advice, household count, meetings this week and open alerts above it." loading="eager" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 01: Hero — Tableau de bord (FR)</span></figcaption></figure></div></div></div><section class="px-6 md:px-12 pb-16 md:pb-24 border-b border-rule"><div class="max-w-3xl mx-auto"><div class="transform  opacity-100 translate-y-0 "><div class="border border-rule bg-surface p-6 md:p-8"><span class="font-mono text-[10px] uppercase tracking-[0.2em] text-muted block mb-3">On status</span><p class="text-base md:text-lg text-body-strong leading-relaxed">This covers work at three stages. Everything is labelled <strong class="text-ink font-semibold">Designed</strong>, <strong class="text-ink font-semibold">Prototyped</strong>, <strong class="text-ink font-semibold">Next</strong>.</p></div></div></div></section><div class="px-6 md:px-12 pb-16 md:pb-24"><div class="max-w-5xl mx-auto"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-dashed border-rule-strong" style="aspect-ratio: 1 / 1;"><div class="w-full h-full flex items-center justify-center"><div class="text-center px-6 py-8 max-w-md"><span class="block font-mono text-[10px] uppercase tracking-[0.3em] text-muted mb-3">Product film · 42s</span><span class="block font-mono text-[11px] leading-relaxed text-muted">Video could not be loaded.</span></div></div></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Film 02: Product film · 42s</span></figcaption></figure></div></div></div><section class="px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule"><div class="max-w-5xl mx-auto"><div class="mb-12  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">01</span><span class="min-w-0">The problem I was designing for</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">In France, independent wealth advisers are called CGPs, conseillers en gestion de patrimoine. Most follow 100 to 150 households. They are legally bound by a devoir de conseil: every recommendation has to suit the client, and they have to be able to show why.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Their data does not live in one place. Insurers run their own portals. Banks run broker platforms. What doesn’t fit goes into a spreadsheet, and what doesn’t fit there goes into a notebook.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">I studied the tools French advisers use, Harvest, O2S, Wealthcome and others. They solve aggregation well. Accounts sync, positions update, totals add up. But the adviser still interprets all of it alone, household by household, the night before the meeting.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">That was desk research, not interviews with advisers, and I won’t present it as more. It was enough to see the gap.</p></div></div><div class="mt-14 max-w-4xl border-t border-ink pt-10"><div class="transform  opacity-100 translate-y-0 "><p class="text-2xl md:text-4xl font-bold tracking-tighter leading-[1.15] text-ink ">Not how to show an adviser more data. <span class="text-faint">How to tell them what to look at first.</span></p></div></div></div></section><section class="px-6 md:px-12 py-16 md:py-24 border-b border-rule"><div class="max-w-5xl mx-auto"><div class="mb-12  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">02</span><span class="min-w-0">My role</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Solo and self-initiated. I owned everything: positioning, information architecture, flows, interaction design, the brand identity, the design system and a clickable prototype in two languages.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">I also wrote the data. One fictional household, the Martins in Bordeaux, runs through every screen: Marc, 54, a surgeon, Sophie, 51, an architect, and their children Léa and Hugo. Their numbers reconcile from screen to screen. A financial product that doesn’t add up loses trust in the first minute, and so does a case study.</p></div></div></div></section><section data-section="attention" class="study-anchor px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule"><div class="max-w-5xl mx-auto"><div class="transform  opacity-100 translate-y-0 "><div class="flex flex-wrap items-baseline justify-between gap-4 mb-12"><div class="flex-1 min-w-[16rem]  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">03</span><span class="min-w-0">What I designed first</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><span class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold bg-inverse text-on-inverse">Designed</span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">The expected dashboard for 118 households is a grid of widgets: an assets chart, an allocation donut, performance tiles, a calendar. My first version leaned that way, and it looked like every other wealth platform.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">So the centre of the tableau de bord became a list. « À traiter en priorité » ranks households by what needs attention today. Above it sit four numbers: assets under advice (142,6 M€), households, meetings this week and open alerts. Beside it, what changed overnight.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-dashed border-rule-strong" style="aspect-ratio: 350 / 311;"><div class="w-full h-full flex items-center justify-center"><div class="text-center px-6 py-8 max-w-md"><span class="block font-mono text-[10px] uppercase tracking-[0.3em] text-muted mb-3">Dashboard film · 18s loop</span><span class="block font-mono text-[11px] leading-relaxed text-muted">Video could not be loaded.</span></div></div></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Film 01: Dashboard film · 18s loop</span></figcaption></figure></div></div><div class="max-w-3xl mt-16"><div class="transform  opacity-100 translate-y-0 "><h3 class="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">Three decisions carry that screen</h3></div><div class="space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed "><strong class="text-ink font-semibold">Every row says why.</strong> Not « Foyer Martin · 3 alertes » but « Actions 54 % vs 45 % ». The reason is the content, so the adviser knows where to start without opening anything.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed "><strong class="text-ink font-semibold">Every row says what’s next.</strong> « Ensuite · RDV jeu. 8 oct., 10:00 ». The list knows the calendar, so urgency comes from the meeting, not from the size of the number.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed "><strong class="text-ink font-semibold">Bad data ranks like bad advice.</strong> A failed insurer feed sits in the same list as a portfolio drift, tagged « Données ». Advice built on stale data is a compliance problem, so it gets the same weight.</p></div></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-03-priority-list.webp" type="image/webp"><img src="/assets/work/aurevia/cs-03-priority-list.jpg" alt="Close-up of the priority list rows, each showing the reason it ranked, the next step with a meeting date, and a status tag." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 03: Priority list — status tags close-up</span></figcaption></figure></div></div><div class="max-w-3xl mt-16"><div class="transform  opacity-100 translate-y-0 "><h3 class="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">The household, by enveloppe</h3></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">French advisers think in tax wrappers, so the household overview does too. The Martins’ net worth of 1 284 000 € is broken down the way a CGP would say it out loud:</p></div></div><div class="mt-10 max-w-4xl"><div class="transform  opacity-100 translate-y-0 "><table class="w-full border-collapse text-left"><thead><tr class="border-b border-ink"><th class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">Enveloppe</th><th class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">Held with</th><th class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3 text-right">Value</th></tr></thead><tbody><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">Assurance vie</td><td class="py-4 pr-6 text-base text-body">Generali</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">612 000 €</td></tr><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">Résidence principale</td><td class="py-4 pr-6 text-base text-body">Bordeaux, manual value</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">400 000 €</td></tr><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">PEA</td><td class="py-4 pr-6 text-base text-body">Boursorama</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">210 000 €</td></tr><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">Liquidités et épargne</td><td class="py-4 pr-6 text-base text-body">Crédit Agricole</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">135 000 €</td></tr><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">PER</td><td class="py-4 pr-6 text-base text-body">Swiss Life</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">95 000 €</td></tr><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">Crédit immobilier</td><td class="py-4 pr-6 text-base text-body">Crédit Agricole, until 2038</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">−168 000 €</td></tr></tbody></table></div></div><div class="max-w-3xl mt-12"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Next to it are the family’s goals and how far along each one is: Marc retiring at 62, Léa’s studies, and a second home in Arcachon that is behind schedule.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-04-synthese-du-foyer.webp" type="image/webp"><img src="/assets/work/aurevia/cs-04-synthese-du-foyer.jpg" alt="The Martin household overview broken down by enveloppe: assurance vie, résidence principale, PEA, liquidités, PER and the mortgage, with the family goals beside it." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 04: Synthèse du foyer</span></figcaption></figure></div></div><div class="max-w-3xl mt-16"><div class="transform  opacity-100 translate-y-0 "><h3 class="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">The analysis starts with a sentence</h3></div><div class="space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">An adviser has to explain the portfolio to the client in one sentence anyway, so the analysis says it first. « En clair »: equities are 9 points above the Équilibré target and bonds are 12 points short. The portfolio carries more risk than Marc and Sophie agreed to, even though it beats its index.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">The evidence sits underneath: allocation against target with a ±5 point tolerance band, performance net of fees (+9,4 % against +7,1 % for the index), and volatility at 9,6 % against an agreed range of 6–9 %.</p></div></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-05-analyse.webp" type="image/webp"><img src="/assets/work/aurevia/cs-05-analyse.jpg" alt="The analysis screen opening with a plain-language « En clair » sentence, then allocation against target with a tolerance band, performance net of fees and volatility." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 05: Analyse — « En clair » + allocation vs cible</span></figcaption></figure></div></div></div></section><section data-section="recommendation" class="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule"><div class="max-w-5xl mx-auto"><div class="transform  opacity-100 translate-y-0 "><div class="flex flex-wrap items-baseline justify-between gap-4 mb-12"><div class="flex-1 min-w-[16rem]  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">04</span><span class="min-w-0">What happens after « look here »</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><span class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold bg-sunk text-body-strong">Prototyped</span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Telling an adviser where to look is half the job. The other half is what they do next, and in France that has to be defensible.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Every alert has the same four parts: what was observed, why it matters, the suggested action, and the rule that raised it. For the Martins: equities at 54 % against a 45 % target, a volatility of 9,6 % for an agreed range of 6–9 %, and a 20 % market fall that would cost about 114 000 €.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed "><strong class="text-ink font-semibold">The rule is visible.</strong> « Règle A-03 : an asset class more than 5 points from target for 30 days. » An alert that can’t say why it fired is noise advisers learn to ignore. One that can is auditable.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Three buttons follow: create a recommendation, pause, dismiss. Nothing happens without the adviser.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-06-alertes.webp" type="image/webp"><img src="/assets/work/aurevia/cs-06-alertes.jpg" alt="An alert showing what was observed, why it matters, the suggested action and the rule that raised it, with buttons to create a recommendation, pause or dismiss." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 06: Alertes — alert detail</span></figcaption></figure></div></div><div class="max-w-3xl mt-16"><div class="transform  opacity-100 translate-y-0 "><h3 class="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">The recommendation</h3></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">One click turns the alert into a draft préconisation: rebalance to the Équilibré target with two fund switches inside the Generali assurance vie contract.</p></div></div><div class="mt-10 max-w-4xl"><div class="transform  opacity-100 translate-y-0 "><table class="w-full border-collapse text-left"><thead><tr class="border-b border-ink"><th class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">Arbitrage</th><th class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">From</th><th class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3">To</th><th class="font-mono text-[10px] uppercase tracking-[0.18em] text-muted font-normal pb-3 text-right">Amount</th></tr></thead><tbody><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">1</td><td class="py-4 pr-6 text-base text-body">UC actions</td><td class="py-4 pr-6 text-base text-body">UC obligataires</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">84 000 €</td></tr><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink">2</td><td class="py-4 pr-6 text-base text-body">Fonds euros</td><td class="py-4 pr-6 text-base text-body">UC obligataires</td><td class="py-4 text-right tabular-nums text-base md:text-lg text-body-strong">32 000 €</td></tr><tr class="border-b border-rule"><td class="py-4 pr-6 text-base md:text-lg text-ink font-bold">Total</td><td class="py-4 pr-6 text-base text-body"></td><td class="py-4 pr-6 text-base text-body"></td><td class="py-4 text-right tabular-nums text-base md:text-lg text-ink font-bold">116 000 €, 0 € fees, 0 € tax</td></tr></tbody></table></div></div><div class="max-w-3xl mt-12 space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">The switch happens inside the contract on purpose. An arbitrage within an assurance vie has no tax impact, which is exactly the lever a French adviser would reach for first.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">A before and after bar shows equities moving from 54 % to 46 % against the 45 % target. The expected impact sits beside it: volatility from 9,6 % to 7,4 %, risk indicator from 5/7 to 4/7, expected return from 5,1 % to 4,5 %.</p></div></div><div class="mt-12 space-y-10"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-07-preconisation.webp" type="image/webp"><img src="/assets/work/aurevia/cs-07-preconisation.jpg" alt="The recommendation screen in a device mockup: two fund switches inside the Generali assurance vie contract with the suitability check running beside them." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 07: Préconisation — arbitrages + contrôle d’adéquation</span></figcaption></figure></div><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-07b-arbitrages.webp" type="image/webp"><img src="/assets/work/aurevia/cs-07b-arbitrages.jpg" alt="The two arbitrages listed with amounts, and a before and after bar showing equities moving from 54 percent to 46 percent against the 45 percent target." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 07b: Préconisation — arbitrages + avant/après</span></figcaption></figure></div></div><div class="max-w-3xl mt-16 space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed "><strong class="text-ink font-semibold">Suitability beside the decision, not after it.</strong> Most tools treat the contrôle d’adéquation as a form filled in once the decision is made. Here it runs next to the numbers. It passes 4 of 5 checks, and the fifth is flagged in amber: Sophie has to accept a lower expected return.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Underneath, a justification for the client file is drafted from the alert, marked « à relire avant envoi »: to be reread before it is sent.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-08-controle-adequation.webp" type="image/webp"><img src="/assets/work/aurevia/cs-08-controle-adequation.jpg" alt="The suitability check passing four of five criteria, with the fifth flagged in amber, and a drafted client justification marked to be reread before sending." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 08: Contrôle d’adéquation, close-up</span></figcaption></figure></div></div></div></section><section data-section="meeting" class="study-anchor px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule"><div class="max-w-5xl mx-auto"><div class="transform  opacity-100 translate-y-0 "><div class="flex flex-wrap items-baseline justify-between gap-4 mb-12"><div class="flex-1 min-w-[16rem]  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">05</span><span class="min-w-0">Where the week ends up</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><span class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold bg-inverse text-on-inverse">Designed</span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Everything above feeds one screen: the dossier de RDV for Thursday 8 October, 10:00, 60 minutes, Marc and Sophie at the Bordeaux office. Its status reads « Prêt », ready.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">The agenda has five subjects timed at 55 of the 60 minutes: what has changed since March, the portfolio review, the rebalancing proposal, the delayed Arcachon savings goal, and Sophie’s PER contribution before 31 December. Each subject carries the tag of where it came from: a recommendation, a goal behind schedule, an opportunity.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Below it are the decisions to record during the meeting, as checkboxes. They feed the suitability declaration, so the paperwork is done when the meeting ends.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-09-dossier-de-rdv.webp" type="image/webp"><img src="/assets/work/aurevia/cs-09-dossier-de-rdv.jpg" alt="The meeting file for Thursday 8 October: a five-subject agenda timed at 55 of 60 minutes, each tagged with where it came from, and the decisions to record as checkboxes." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 09: Dossier de RDV — ordre du jour + décisions</span></figcaption></figure></div></div><div class="max-w-3xl mt-16 space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed "><strong class="text-ink font-semibold">Two audiences, one file.</strong> On the right is exactly what Marc and Sophie receive: a client summary in plain French, with no tickers, no basis points and no jargon. « Une part un peu plus importante de votre épargne est investie en actions que prévu. » A little more of your savings is in equities than planned.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Under it, three things to check before the meeting: a property value entered by hand, Sophie’s tax notice for her PER ceiling, and Léa’s choice of university, which changes the family’s cash needs in 2027.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-10-synthese-client.webp" type="image/webp"><img src="/assets/work/aurevia/cs-10-synthese-client.jpg" alt="The client summary in plain French with no jargon, and three things to check before the meeting: a manual property value, a tax notice and a university choice." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 10: Synthèse client + avant le RDV</span></figcaption></figure></div></div></div></section><section data-section="french" class="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule"><div class="max-w-5xl mx-auto"><div class="mb-12  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">06</span><span class="min-w-0">Why French came first</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Most CGPs work in French, so French was the source and English the translation. Layouts were sized for French strings, which run longer: « Tableau de bord » against « Dashboard », « Rendez-vous » against « Meetings ».</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Translation was never find and replace:</p></div><div class="transform  opacity-100 translate-y-0 "><ul class="space-y-4"><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>Numbers. €142.6M becomes 142,6 M€, 1,284,000 becomes 1 284 000 €, 6.1% becomes 6,1 %.</span></li><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>Dates. « jeu. 8 oct. », not « Thu 8 Oct ».</span></li><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>Words. « Insights » became « Alertes », not « Aperçus », because that is what an adviser calls them. Balanced 4/7 became Équilibré 4/7.</span></li><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>Concepts with no clean English twin were designed as French concepts first: enveloppe, arbitrage, fonds euros, devoir de conseil.</span></li></ul></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">An EN/FR switch sits in the top bar of every screen, and every screen exists in both languages.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-11-en-fr.webp" type="image/webp"><img src="/assets/work/aurevia/cs-11-en-fr.jpg" alt="The same dashboard in English and French side by side, showing the longer French strings and the localised number and date formats." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 11: EN/FR — Dashboard and Tableau de bord side by side</span></figcaption></figure></div></div></div></section><section class="px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule"><div class="max-w-5xl mx-auto"><div class="mb-12  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">07</span><span class="min-w-0">What I took out</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">The first build looked premium in the way most fintech does: green everywhere, a shadow under every card, a busy top bar. It also made every number look equally important, which is the opposite of the promise.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">So I spent a round only removing things.</p></div><div class="transform  opacity-100 translate-y-0 "><ul class="space-y-4"><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>Green went back to the brand. It now lives in the navigation and the one hero card. Emphasis is ink, not colour.</span></li><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>Shadows went entirely. Flat cards with a hairline border. A shadow tells the eye “this matters”, and when everything has one, nothing does.</span></li><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>Two cards per row, at most. After the highlight row, no section puts more than two cards side by side.</span></li><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>The top bar lost weight. Search, the language switch and notifications. Nothing else.</span></li><li class="flex items-start gap-3 text-lg text-body-strong leading-relaxed"><div class="w-2 h-2 rounded-full mt-[11px] shrink-0" style="background: var(--tone, var(--ink));"></div><span>The back button earned its place. I asked what it was for on every screen. It belongs only below the top level, so the dashboard has no back button or breadcrumb and the household pages do.</span></li></ul></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">I also explored a second brand direction in cobalt and ink, on a duplicate file so the original stayed intact.</p></div></div><div class="mt-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 4 / 3;"><picture><source srcset="/assets/work/aurevia/cs-12-before-after.webp" type="image/webp"><img src="/assets/work/aurevia/cs-12-before-after.jpg" alt="The first build with green everywhere and a shadow under every card, next to the final dashboard: flat cards, hairline borders and emphasis carried by ink." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 12: Before / after — first build vs final dashboard</span></figcaption></figure></div></div><div class="mt-14 max-w-4xl border-t border-ink pt-10"><div class="transform  opacity-100 translate-y-0 "><p class="text-2xl md:text-4xl font-bold tracking-tighter leading-[1.15] text-ink ">Every cut made the screens calmer <span class="text-faint">and the numbers easier to trust.</span></p></div></div></div></section><section data-section="tradeoff" class="study-anchor px-6 md:px-12 py-16 md:py-24 border-b border-rule"><div class="max-w-5xl mx-auto"><div class="mb-12  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">·</span><span class="min-w-0">Tradeoffs</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><div class="max-w-3xl"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Everything above is one argument: absorb the noise so the adviser sees what matters. There are two places where I deliberately held back.</p></div></div><div class="max-w-3xl mt-14"><div class="transform  opacity-100 translate-y-0 "><span class="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">// Decisions stay with the adviser</span></div><div class="space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Aurevia could have rebalanced the portfolio on its own. Every input was there. It doesn’t. Alerts suggest, recommendations are drafts, the suitability check flags instead of blocking, and the client justification is marked to be reread.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Under a devoir de conseil, the adviser signs the advice. The product’s job is to make that decision fast and well-founded, not to take it away.</p></div></div></div><div class="max-w-3xl mt-14"><div class="transform  opacity-100 translate-y-0 "><span class="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">// The data says what it doesn’t know</span></div><div class="space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">A clean number with hidden origins is worse than a labelled one. So the main residence reads « valeur manuelle ». The sidebar says when the data last synced and that 4 manual values need checking. The portfolio shows 4 of 4 sources synced.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">That is the opposite of hiding complexity. It is the one kind an adviser cannot afford not to see.</p></div></div></div><div class="mt-14 max-w-4xl border-t border-ink pt-10"><div class="transform  opacity-100 translate-y-0 "><p class="text-2xl md:text-4xl font-bold tracking-tighter leading-[1.15] text-ink ">Absorb the noise, <span class="text-faint">never the judgement.</span></p></div></div></div></section><section class="px-6 md:px-12 py-16 md:py-24 bg-surface border-b border-rule"><div class="max-w-5xl mx-auto"><div class="mb-12  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">08</span><span class="min-w-0">The system holding it together</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><div class="max-w-3xl"><div class="transform  opacity-100 translate-y-0 "><h3 class="text-2xl md:text-3xl font-bold tracking-tight text-ink mb-8">Dashboard: notice it. Household: understand it. Meeting file: say it.</h3></div><div class="space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">Seven screens only read as one product if what sits underneath is shared. The brand, the Geist type scale, colour and spacing variables, the components and the Phosphor icon set are one system in Figma, in both languages.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">So is the language of status. A drift that appears as « Dérive » on Monday’s dashboard is the same object as the alert, the préconisation and the agenda item on Thursday. It never changes name on the way.</p></div></div></div><div class="mt-14 space-y-12"><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 800 / 1999;"><picture><source srcset="/assets/work/aurevia/cs-13-brand-identity.webp" type="image/webp"><img src="/assets/work/aurevia/cs-13-brand-identity.jpg" alt="The Aurevia brand identity board: logotype, colour, the Geist type scale and how the identity behaves across the product." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 13: Brand identity</span></figcaption></figure></div><div class="transform  opacity-100 translate-y-0 "><figure class="m-0 "><div class="w-full overflow-hidden bg-sunk border border-rule" style="aspect-ratio: 450 / 829;"><picture><source srcset="/assets/work/aurevia/cs-14-design-system.webp" type="image/webp"><img src="/assets/work/aurevia/cs-14-design-system.jpg" alt="The Aurevia design system board: colour and spacing variables, components, status language and the Phosphor icon set, in both languages." loading="lazy" decoding="async" class="w-full h-full object-cover"></picture></div><figcaption class="pt-4"><span class="block font-mono text-[10px] uppercase tracking-[0.18em] text-muted ">Frame 14: Design system</span></figcaption></figure></div></div><div class="mt-16 space-y-4"><div class="transform  opacity-100 translate-y-0 "><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold bg-inverse text-on-inverse">Designed</span><span class="text-base md:text-lg text-body-strong">Brand identity · Design system · 7 screens in French and English</span></div></div><div class="transform  opacity-100 translate-y-0 "><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold bg-sunk text-body-strong">Prototyped</span><span class="text-base md:text-lg text-body-strong">Clickable flow in both languages</span></div></div><div class="transform  opacity-100 translate-y-0 "><div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold bg-transparent text-muted ring-1 ring-rule-strong">Next</span><span class="text-base md:text-lg text-body-strong">Test with practising CGPs · Meeting mode on tablet · Client-facing summary</span></div></div></div><div class="max-w-3xl mt-12"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">The concept answers whether the idea holds together, not whether advisers want it. Next I would put the prototype in front of practising CGPs. Can they find the first household to call in under a minute? Do they trust « En clair »? Does the suitability check match how their compliance actually works?</p></div></div></div></section><section class="px-6 md:px-12 py-16 md:py-24 border-b border-rule"><div class="max-w-5xl mx-auto"><div class="mb-12  translate-x-0 translate-y-0 opacity-100"><div class="flex items-center gap-4"><span class="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full"><span class="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style="background: var(--tone-solid, var(--inverse)); color: var(--tone-on, var(--on-inverse));">·</span><span class="min-w-0">In short</span></span><span aria-hidden="true" class="flex-1 h-px bg-rule"></span></div></div><div class="max-w-3xl space-y-6"><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">I set out to design one moment: the second an adviser knows where to look. The enveloppes, the alerts, the recommendation and the meeting file all exist to make that moment trustworthy.</p></div><div class="transform  opacity-100 translate-y-0 "><p class="text-lg md:text-xl text-body-strong leading-relaxed ">The biggest lesson: in finance, trust comes from clarity, not density.</p></div></div><div class="transform  opacity-100 translate-y-0 "><div class="mt-12 flex flex-col sm:flex-row gap-6"><div class="inline-flex flex-col gap-2"><a href="https://www.figma.com/proto/xpu1qW81vMXcljxoIpwB3q/Aurevia?node-id=234-7593&amp;p=f&amp;viewport=116%2C90%2C0.05&amp;t=9S64bG93sYDPp0tA-1&amp;scaling=scale-down&amp;content-scaling=fixed&amp;starting-point-node-id=234%3A6591&amp;page-id=88%3A2" target="_blank" rel="noopener noreferrer" class="pill-btn pill-btn-solid focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring">View the prototype <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" class="" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"></path></svg></a></div><div class="inline-flex flex-col gap-2"><a href="https://youtu.be/QlIt53t2FRA" target="_blank" rel="noopener noreferrer" class="pill-btn pill-btn-ghost focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring">Watch the walkthrough <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="16" height="16" fill="currentColor" class="" aria-hidden="true" focusable="false"><path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z"></path></svg></a></div></div></div><div class="transform  opacity-100 translate-y-0 "><p class="mt-12 font-mono text-[10px] uppercase tracking-[0.18em] text-muted leading-loose max-w-3xl">Aurevia is a self-initiated, fictional project and isn’t affiliated with any company. Harvest, O2S and Wealthcome are named as market context only.</p></div></div></section><section class="px-6 md:px-12 py-16 md:py-24 border-b border-rule"><div class="max-w-5xl mx-auto"><a href="/work/aurevia" class="group block border-t border-ink pt-8 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"><span class="font-mono text-[10px] uppercase tracking-[0.3em] text-muted block mb-5">// Shorter</span><div class="flex items-start justify-between gap-8"><div class="max-w-2xl"><h2 class="text-3xl md:text-5xl font-bold tracking-tighter text-ink mb-4 group-hover:text-body transition-colors">Back to the short version</h2><p class="text-lg text-body leading-relaxed">The same story, image-led, in about two minutes.</p></div><div class="w-12 h-12 shrink-0 border border-rule flex items-center justify-center group-hover:bg-inverse group-hover:text-on-inverse transition-colors"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="20" height="20" fill="currentColor" class="" aria-hidden="true" focusable="false"><path d="M224,128a8,8,0,0,1-8,8H59.31l58.35,58.34a8,8,0,0,1-11.32,11.32l-72-72a8,8,0,0,1,0-11.32l72-72a8,8,0,0,1,11.32,11.32L59.31,120H216A8,8,0,0,1,224,128Z"></path></svg></div></div></a></div></section></div><button data-surface="inverse" class="w-full text-left p-12 md:p-20 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"><span class="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-ink transition-colors">Next Project</span><div class="flex items-center justify-between"><span class="block text-4xl md:text-6xl font-bold tracking-tighter">View Next Case</span><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="32" height="32" fill="currentColor" class="transform group-hover:translate-x-4 transition-transform" aria-hidden="true" focusable="false"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg></div></button></div></main></div>
+<!-- APP_CONTENT_END -->
+    </div>
+
+    <script type="module" src="/assets/app.js"></script>
+</body>
+
+</html>

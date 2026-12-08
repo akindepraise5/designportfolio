@@ -3,9 +3,11 @@
 //   npm run build:site      one-off build
 //   npm run watch:site      rebuild on change
 //
-// Produces two files, both committed so the deploy stays a plain static one:
+// Produces bundles and crawlable HTML, all committed for the static deploy:
 //   assets/app.js        React + the app, bundled and minified
 //   assets/tailwind.css  only the classes this project actually uses
+//   index.html, about.html, resume.html, work/**/*.html and 404.html
+//   sitemap.xml and robots.txt
 //
 // This replaced an in-browser toolchain: Babel Standalone compiled ~350KB of
 // JSX on every visit, and the Tailwind Play CDN generated the stylesheet at
@@ -17,6 +19,7 @@ import { stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import process from 'node:process';
+import { prerender } from './prerender.mjs';
 
 const run = promisify(execFile);
 const watch = process.argv.includes('--watch');
@@ -63,4 +66,5 @@ if (watch) {
   await buildCss();
   console.log(`\n  assets/app.js        ${await kb('assets/app.js')} KB`);
   console.log(`  assets/tailwind.css  ${await kb('assets/tailwind.css')} KB`);
+  await prerender();
 }

@@ -3,10 +3,8 @@
 //   npm run dev        serve on http://localhost:8080
 //   npm run dev -- 3000   pick a port
 //
-// Applies the same SPA fallback vercel.json uses in production: anything
-// that is not a real file serves index.html. A plain static server returns
-// 404 for /work/aurevia, which makes deep links look broken locally even
-// though they work once deployed.
+// Matches production's clean HTML URLs and actual 404 responses. The client
+// router still handles navigation after the initial static page has loaded.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -45,16 +43,25 @@ const isFile = async (p) => {
   }
 };
 
-createServer(async (req, res) => {
-  const url = decodeURIComponent((req.url || '/').split('?')[0]);
-
-  // Resolve inside the project only: a request for ../../ must not escape.
-  const requested = path.normalize(path.join(root, url));
-  const target = requested.startsWith(root) && (await isFile(requested))
-    ? requested
-    : path.join(root, 'index.html');
-
+export function createPreviewServer() {
+return createServer(async (req, res) => {
   try {
+    const parsed = new URL(req.url || '/', 'http://localhost');
+    const url = decodeURIComponent(parsed.pathname);
+    const clean = url === '/index.html' ? '/' : url.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
+    if (clean !== url && !url.startsWith('/assets/')) {
+      res.writeHead(308, { Location: clean + parsed.search }); res.end(); return;
+    }
+    // Resolve inside the project only; include a separator in the boundary.
+    const requested = path.resolve(root, '.' + url);
+    const withinRoot = requested === root || requested.startsWith(root + path.sep);
+    const candidates = url === '/' ? [path.join(root, 'index.html')] : [requested, requested + '.html'];
+    let target = null;
+    if (withinRoot) {
+      for (const candidate of candidates) if (await isFile(candidate)) { target = candidate; break; }
+    }
+    const status = target && !['/404', '/404.html'].includes(url) ? 200 : 404;
+    target ||= path.join(root, '404.html');
     const body = await readFile(target);
     const headers = {
       'Content-Type': TYPES[path.extname(target).toLowerCase()] || 'application/octet-stream',
@@ -81,13 +88,16 @@ createServer(async (req, res) => {
       return;
     }
 
-    res.writeHead(200, headers);
+    res.writeHead(status, headers);
     res.end(body);
   } catch {
     res.writeHead(500, { 'Content-Type': 'text/plain' });
-    res.end('could not read ' + path.relative(root, target));
+    res.end('Could not read the requested page. Run npm run build:site first.');
   }
-}).listen(port, () => {
+});
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) createPreviewServer().listen(port, () => {
   console.log(`serving ${path.basename(root)} on http://localhost:${port}`);
-  console.log('SPA fallback on, matching vercel.json');
+  console.log('Clean HTML URLs and 404 responses, matching vercel.json');
 });

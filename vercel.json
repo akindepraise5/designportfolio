@@ -1,5 +1,12 @@
 {
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "praiseakindedesign.vercel.app" }],
+      "destination": "https://www.praiseakinde.dev/:path*",
+      "permanent": true
+    }
   ]
 }

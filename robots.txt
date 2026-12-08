@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
 
-# Sitemap Location
-Sitemap: https://praiseakinde.dev/sitemap.xml
+Sitemap: https://www.praiseakinde.dev/sitemap.xml
