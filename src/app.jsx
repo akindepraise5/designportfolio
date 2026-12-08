@@ -531,7 +531,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     <div ref={driftRef}>
                         <Rise delay={delay}>
                             <div
-                                className={`story-frame ${lifted ? 'shadow-[0_30px_70px_-28px_rgba(0,0,0,0.55)]' : ''}`}
+                                className={`story-frame ${lifted ? 'shadow-[var(--shadow-lifted)]' : ''}`}
                                 style={{ aspectRatio: `${shot.w} / ${shot.h}` }}
                             >
                                 <img
@@ -1269,7 +1269,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             return (
                 <div className={`min-h-screen bg-ground tone-${project.id}`}>
-                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors"
@@ -1321,7 +1321,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
                         {/* Hero Image */}
                         <Reveal delay={200}>
-                            <div className="rounded-[32px] overflow-hidden mb-16 md:mb-20 bg-sunk shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]">
+                            <div className="rounded-[32px] overflow-hidden mb-16 md:mb-20 bg-sunk shadow-[var(--shadow-media)]">
                                 <img src={project.image} alt={project.title} className="w-full h-auto" />
                             </div>
                         </Reveal>
@@ -3357,7 +3357,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             return (
                 <div className="min-h-screen bg-ground tone-ewave">
-                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -4588,7 +4588,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         // Shared chrome, identical in behaviour to Ewave's.
         const MindWellCaseStudy = ({ variant = 'short', onBack, onNext, onSwitchVariant, variantHref }) => (
             <div className="min-h-screen bg-ground tone-mindwell">
-                <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
                     <button
                         onClick={onBack}
                         className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -6037,7 +6037,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             return (
                 <div className="min-h-screen bg-ground tone-aurevia">
-                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[var(--shadow-bar)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -6844,7 +6844,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         steps aside there rather than stacking two headers. */}
                     {!onWorkRoute && (
                         <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
-                            <div className="pointer-events-auto flex items-center gap-1 rounded-full glass shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] ring-1 ring-rule p-1.5">
+                            <div className="pointer-events-auto flex items-center gap-1 rounded-full glass shadow-[var(--shadow-bar)] ring-1 ring-rule p-1.5">
                                 <a
                                     {...linkProps({ name: 'home' })}
                                     aria-label="Praise Akinde, home"
@@ -7039,7 +7039,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                                         onClick={(event) => handleProjectClick(project.id, event)}
                                                         {...(isExternalProject(project.id) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
                                                         aria-label={`${project.title}: ${project.desc}${project.hostedOn ? `. Case study on ${project.hostedOn}, opens in a new tab` : ''}`}
-                                                        className={`tone-${project.id} group card block h-full p-4 md:p-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring`}
+                                                        className={`tone-${project.id} group card tone-card block h-full p-4 md:p-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring`}
                                                     >
                                                         <div className="flex items-start justify-between gap-4 px-2 pt-1 mb-4 min-h-[44px]">
                                                             <span className="text-sm text-muted whitespace-nowrap">{project.year} · {project.client}</span>
@@ -7055,7 +7055,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                                         </div>
 
                                                         <div className="px-3 md:px-8">
-                                                            <div className="aspect-[16/10] overflow-hidden rounded-[18px] bg-sunk shadow-[0_20px_40px_-20px_rgba(0,0,0,0.45)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-3 group-hover:-rotate-1">
+                                                            <div className="aspect-[16/10] overflow-hidden rounded-[18px] bg-sunk shadow-[var(--shadow-media)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-3 group-hover:-rotate-1">
                                                                 <picture>
                                                                     {project.imageWebp && <source srcSet={project.imageWebp} type="image/webp" />}
                                                                     <img

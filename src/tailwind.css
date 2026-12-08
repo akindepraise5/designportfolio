@@ -7,7 +7,8 @@
 
    Every colour on the site resolves through one of these. The palette moved
    from editorial monochrome (hairlines on warm paper) to a light, Apple-like
-   canvas: cool grey ground, white rounded cards, soft shadows, and one
+   canvas: cool grey ground, white rounded cards, depth from tone rather
+   than shadow (as in dark mode), and one
    colour per project.
 
    Three states, not two. An explicit choice stamps data-theme on <html>;
@@ -20,10 +21,10 @@
 :root {
   color-scheme: light;
 
-  --ground: #F3F3F5;        /* page canvas */
+  --ground: #F0F0F3;        /* page canvas */
   --surface: #FFFFFF;       /* cards */
   --surface-2: #FAFAFB;     /* hover tint */
-  --sunk: #EBEBEF;          /* image wells, inset panels */
+  --sunk: #EDEDF1;          /* image wells, inset panels */
 
   --ink: #1D1D1F;           /* headings */
   --body-strong: #3A3A3C;
@@ -47,9 +48,16 @@
   --accent: #0A84FF;
   --radius-card: 28px;
   --radius-media: 20px;
-  --shadow-card: 0 1px 2px rgba(16, 16, 24, 0.04), 0 18px 40px -22px rgba(16, 16, 24, 0.22);
-  --shadow-float: 0 1px 2px rgba(16, 16, 24, 0.06), 0 24px 60px -24px rgba(16, 16, 24, 0.35);
-  --card-edge: rgba(16, 16, 24, 0.06);
+  /* Light mode gets its depth the way dark mode does: from tone, not from
+     shadow. White cards sit on a slightly deeper canvas with a hairline
+     edge, and only things that genuinely float (bars, the dock, a lifted
+     photo) keep a short, soft shadow. */
+  --shadow-card: none;
+  --shadow-float: 0 6px 20px -10px rgba(16, 16, 24, 0.14);
+  --shadow-bar: 0 6px 20px -12px rgba(16, 16, 24, 0.16);
+  --shadow-media: 0 1px 2px rgba(16, 16, 24, 0.06), 0 10px 24px -16px rgba(16, 16, 24, 0.22);
+  --shadow-lifted: 0 14px 34px -18px rgba(16, 16, 24, 0.3);
+  --card-edge: rgba(16, 16, 24, 0.07);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -82,6 +90,9 @@
     --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -22px rgba(0, 0, 0, 0.8);
     --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px -24px rgba(0, 0, 0, 0.9);
     --card-edge: rgba(255, 255, 255, 0.06);
+    --shadow-bar: 0 18px 40px -22px rgba(16, 16, 24, 0.35);
+    --shadow-media: 0 20px 40px -20px rgba(0, 0, 0, 0.45);
+    --shadow-lifted: 0 30px 70px -28px rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -114,6 +125,9 @@
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -22px rgba(0, 0, 0, 0.8);
   --shadow-float: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 60px -24px rgba(0, 0, 0, 0.9);
   --card-edge: rgba(255, 255, 255, 0.06);
+  --shadow-bar: 0 18px 40px -22px rgba(16, 16, 24, 0.35);
+  --shadow-media: 0 20px 40px -20px rgba(0, 0, 0, 0.45);
+  --shadow-lifted: 0 30px 70px -28px rgba(0, 0, 0, 0.55);
 }
 
 /* --------------------------------------------------------------------------
@@ -153,21 +167,25 @@
    Project tones. One colour per project, applied as a scope so the folder
    cards, case study accents and chips all read from --tone.
    -------------------------------------------------------------------------- */
-.tone-aurevia      { --tone: #0FA968; --tone-ink: #0B7A4B; --tone-soft: #E3F6EC; --tone-on: #FFFFFF; }
-.tone-ewave        { --tone: #7B4DFF; --tone-ink: #5B2EE0; --tone-soft: #EFEAFF; --tone-on: #FFFFFF; }
-.tone-mindwell     { --tone: #FF8A1F; --tone-ink: #C25E00; --tone-soft: #FFF0E0; --tone-on: #FFFFFF; }
-.tone-swiftconnect { --tone: #FF3B5C; --tone-ink: #D0193A; --tone-soft: #FFE8EC; --tone-on: #FFFFFF; }
-.tone-washhub      { --tone: #2F7BFF; --tone-ink: #1A5ED6; --tone-soft: #E6EFFF; --tone-on: #FFFFFF; }
-.tone-greenwaste   { --tone: #FFC21A; --tone-ink: #9A6B00; --tone-soft: #FFF6D6; --tone-on: #1D1D1F; }
+/* Light values are deliberately saturated: the pastel pockets used to sit at
+   about 10% colour and read as washed out next to dark mode's rich ones. */
+.tone-aurevia      { --tone: #0FA968; --tone-ink: #06703F; --tone-soft: #C6EEDA; --tone-wash: #F1FBF6; --tone-on: #FFFFFF; }
+.tone-ewave        { --tone: #7B4DFF; --tone-ink: #4B1FD1; --tone-soft: #DCD1FF; --tone-wash: #F6F3FF; --tone-on: #FFFFFF; }
+.tone-mindwell     { --tone: #FF8A1F; --tone-ink: #A84C00; --tone-soft: #FFDCBA; --tone-wash: #FFF8F1; --tone-on: #FFFFFF; }
+.tone-swiftconnect { --tone: #FF3B5C; --tone-ink: #BE0F2E; --tone-soft: #FFCDD6; --tone-wash: #FFF4F6; --tone-on: #FFFFFF; }
+.tone-washhub      { --tone: #2F7BFF; --tone-ink: #124FC2; --tone-soft: #CCDFFF; --tone-wash: #F3F7FF; --tone-on: #FFFFFF; }
+.tone-greenwaste   { --tone: #FFC21A; --tone-ink: #715000; --tone-soft: #FFE9A3; --tone-wash: #FFFBEE; --tone-on: #1D1D1F; }
 .tone-neutral      { --tone: #1D1D1F; --tone-ink: #1D1D1F; --tone-soft: #EBEBEF; --tone-on: #FFFFFF; }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) [class*="tone-"] {
+    --tone-wash: var(--surface);
     --tone-soft: color-mix(in srgb, var(--tone) 16%, #1C1C1E);
     --tone-ink: color-mix(in srgb, var(--tone) 70%, #FFFFFF);
   }
 }
 :root[data-theme="dark"] [class*="tone-"] {
+  --tone-wash: var(--surface);
   --tone-soft: color-mix(in srgb, var(--tone) 16%, #1C1C1E);
   --tone-ink: color-mix(in srgb, var(--tone) 70%, #FFFFFF);
 }
@@ -206,6 +224,10 @@ body {
     background: var(--surface);
     border-radius: var(--radius-card);
     box-shadow: var(--shadow-card), 0 0 0 1px var(--card-edge);
+  }
+
+  .tone-card {
+    background: var(--tone-wash, var(--surface));
   }
 
   .card-sunk {
@@ -251,7 +273,7 @@ body {
   }
 
   .pill-btn-solid:hover {
-    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--shadow-float);
   }
 
   .pill-btn-ghost {
