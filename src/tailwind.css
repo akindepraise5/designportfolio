@@ -1056,34 +1056,101 @@ body {
   -webkit-backdrop-filter: blur(20px);
 }
 
-/* Same testimonial cards and widths, arranged in one native scrolling row.
-   Keep the tiny outer inset so the existing card edges are never clipped. */
-.testimonial-scroller {
-  overflow-x: auto;
-  overflow-y: hidden;
-  margin: -1px;
-  padding: 1px;
-  scrollbar-width: none;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 1px;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x pan-y pinch-zoom;
-  -webkit-overflow-scrolling: touch;
+/* The reference's overlapping deck and fling interaction, using the existing
+   card surface, quote typography, padding, badges and author photography. */
+.testimonials-deck-section { overflow-x: clip; }
+.testimonial-deck-shell { width: 100%; margin-inline: auto; }
+.testimonial-deck {
+  --deck-x: 30px;
+  --deck-y: 14px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
 }
-.testimonial-scroller::-webkit-scrollbar { display: none; }
-.testimonial-scroller:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; }
-.testimonial-track { position: relative; display: flex; align-items: flex-start; gap: 20px; }
-.testimonial-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
-.testimonial-scroller.is-dragging,
-.testimonial-scroller.is-settling { scroll-snap-type: none; }
-.testimonial-scroller.is-dragging { cursor: grabbing; user-select: none; }
+.testimonial-deck-item {
+  grid-area: 1 / 1;
+  min-width: 0;
+  transform: var(--deck-transform);
+  transform-origin: center;
+  pointer-events: none;
+}
+.testimonial-deck-item[data-position="0"] { --deck-transform: none; z-index: 4; pointer-events: auto; touch-action: pan-y pinch-zoom; }
+.testimonial-deck-item[data-position="1"] { --deck-transform: translate(var(--deck-x), var(--deck-y)) rotate(2deg) scale(.95); z-index: 3; }
+.testimonial-deck-item[data-position="2"] { --deck-transform: translate(calc(var(--deck-x) * 1.9), calc(var(--deck-y) * 1.9)) rotate(3.6deg) scale(.9); z-index: 2; }
+.testimonial-deck-item[data-position="3"] { --deck-transform: translate(calc(var(--deck-x) * -1), var(--deck-y)) rotate(-2.4deg) scale(.95); z-index: 1; }
+.testimonial-deck .quote-card { width: 100%; height: 100%; display: flex; flex-direction: column; }
+.testimonial-deck .quote-card > span { align-self: flex-start; }
+.testimonial-deck .quote-card > blockquote { flex: 1; }
+.testimonial-deck .testimonial-attribution { padding-right: 136px; }
+.testimonial-deck-item:not([data-position="0"]) .quote-card > * { opacity: 0; }
+.testimonial-deck-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 5px; border-radius: var(--radius-card); }
+.testimonial-navigation { position: absolute; z-index: 7; bottom: 32px; right: 32px; display: flex; align-items: center; gap: 8px; }
+.testimonial-counter { color: var(--muted); font-size: 11px; line-height: 1; font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: 4px; }
+.testimonial-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--surface);
+}
+.testimonial-control:focus-visible,
+.testimonial-selector:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.testimonial-control:disabled { opacity: .45; cursor: default; }
+.testimonial-selectors { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 44px; }
+.testimonial-tabs { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.testimonial-selector { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 14px 5px 5px; border: 1px solid var(--rule); border-radius: 999px; background: var(--surface); color: var(--body-strong); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.testimonial-selector img { width: 28px; height: 28px; border-radius: 999px; object-fit: cover; flex: 0 0 auto; }
+.testimonial-selector.is-active { color: var(--on-inverse); background: var(--inverse); border-color: var(--inverse); }
+.testimonial-progress { position: absolute; left: 18px; right: 18px; bottom: 3px; height: 2px; border-radius: 1px; background: currentColor; opacity: .4; transform: scaleX(0); transform-origin: left; pointer-events: none; }
+.testimonial-playback { width: 44px; height: 44px; }
+.testimonial-deck.is-dragging [data-position="0"] { transform: translate3d(var(--drag-x, 0px), 0, 0) rotate(var(--drag-rotate, 0deg)); transition: none !important; cursor: grabbing; user-select: none; }
+@media (min-width: 1024px) { .testimonial-deck-shell { width: calc((100% - 20px) / 2); } }
+@media (max-width: 767px) { .testimonial-navigation { bottom: 24px; right: 24px; } }
+@media (max-width: 600px) {
+  .testimonial-deck { --deck-x: 12px; --deck-y: 9px; }
+  .testimonial-deck .quote-card { padding-bottom: 88px; }
+  .testimonial-deck .testimonial-attribution { padding-right: 0; }
+  .testimonial-navigation { left: 24px; right: 24px; }
+  .testimonial-counter { margin-right: auto; }
+  .testimonial-selector-name { display: none; }
+  .testimonial-selector { width: 44px; height: 44px; padding: 7px; justify-content: center; }
+  .testimonial-progress { left: 11px; right: 11px; }
+}
 @media (hover: hover) and (pointer: fine) {
-  .testimonial-scroller { cursor: grab; }
-  .testimonial-scroller.is-dragging { cursor: grabbing; }
+  .testimonial-deck-item[data-position="0"] { cursor: grab; }
+  .testimonial-control:not(:disabled):hover,
+  .testimonial-selector:not(.is-active):hover { background: var(--sunk); }
 }
-@media (min-width: 1024px) {
-  .testimonial-slide { flex-basis: calc((100% - 20px) / 2); order: var(--testimonial-order); }
+@media (hover: hover) and (pointer: fine) and (min-width: 601px) {
+  .testimonial-deck:hover { --deck-x: 38px; --deck-y: 18px; }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .testimonial-deck-item { transition: transform 700ms cubic-bezier(.2,.8,.2,1); }
+  .testimonial-deck-item .quote-card > * { transition: opacity 380ms ease 160ms; }
+  .testimonial-deck-item:not([data-position="0"]) .quote-card > * { transition: opacity 220ms ease; }
+  .testimonial-deck-item.is-flinging-out { animation: testimonial-fling-out 760ms cubic-bezier(.3,.7,.2,1) both; }
+  .testimonial-deck-item.is-flinging-in { animation: testimonial-fling-in 760ms cubic-bezier(.3,.7,.2,1) both; }
+  .testimonial-progress { animation: testimonial-progress 9s linear forwards; }
+  .testimonial-control, .testimonial-selector { transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease; }
+}
+@keyframes testimonial-fling-out {
+  0% { z-index: 6; transform: translate3d(var(--fling-start-x, 0px), 0, 0) rotate(var(--fling-start-rotate, 0deg)); }
+  42% { z-index: 6; transform: translate3d(-62%, 3%, 0) rotate(-10deg) scale(.98); }
+  43% { z-index: 0; }
+  100% { z-index: 0; transform: var(--deck-transform); }
+}
+@keyframes testimonial-fling-in {
+  0% { z-index: 0; transform: translate(calc(var(--deck-x) * -1), var(--deck-y)) rotate(-2.4deg) scale(.95); }
+  50% { z-index: 0; transform: translate3d(-62%, 3%, 0) rotate(-10deg) scale(.98); }
+  51% { z-index: 6; }
+  100% { z-index: 6; transform: none; }
+}
+@keyframes testimonial-progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* --------------------------------------------------------------------------
    Motion, only where it tells the reader something:

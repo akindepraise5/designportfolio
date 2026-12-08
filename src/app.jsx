@@ -7307,8 +7307,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     </div>
                                 </section>
 
-                                {/* TESTIMONIALS — original cards in a compact scrolling row. */}
-                                <section id="testimonials" className="py-16 md:py-24">
+                                {/* TESTIMONIALS — original cards in an interactive stacked deck. */}
+                                <section id="testimonials" className="testimonials-deck-section py-16 md:py-24">
                                     <div className="max-w-6xl mx-auto px-5 md:px-8">
                                         <Reveal>
                                             <div className="flex flex-col md:flex-row md:justify-between md:items-end gap-4 mb-10 md:mb-14">
