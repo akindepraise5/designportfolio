@@ -487,3 +487,22 @@ body {
   border-radius: 999px;
   background: var(--tone);
 }
+
+@keyframes devfade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Frosted bars. Tailwind cannot put an alpha on a colour that is a CSS
+   variable, so `bg-surface/85` rendered no background at all. */
+.glass {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+
+.glass-ground {
+  background: color-mix(in srgb, var(--ground) 94%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}

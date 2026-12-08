@@ -924,7 +924,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         The loosest chapter. Memories placed across the page
                         with room around them.
                        ================================================== */}
-                    <section className="bg-sunk/40 border-b border-rule px-8 md:px-12 lg:px-20 py-20 md:py-28 lg:py-32">
+                    <section className="bg-[color-mix(in_srgb,var(--sunk)_40%,transparent)] border-b border-rule px-8 md:px-12 lg:px-20 py-20 md:py-28 lg:py-32">
                         <ChapterMark n="04" title="Life" className="mb-12 md:mb-16" />
 
                         <div className="grid grid-cols-12 gap-x-4 md:gap-x-6 lg:gap-x-8">
@@ -1269,7 +1269,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             return (
                 <div className={`min-h-screen bg-ground tone-${project.id}`}>
-                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors"
@@ -2010,7 +2010,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         aria-hidden="true"
                         className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${playing ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                     >
-                        <span className="flex items-center gap-3 bg-surface/90 backdrop-blur px-5 py-3 text-[10px] font-mono uppercase tracking-[0.24em] text-ink shadow-sm">
+                        <span className="flex items-center gap-3 glass px-5 py-3 text-[10px] font-mono uppercase tracking-[0.24em] text-ink shadow-sm">
                             <PlayGlyph />
                             {canHover ? 'Hover or click to play' : 'Tap to play'}
                         </span>
@@ -2019,7 +2019,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     {/* Once running, a persistent way to stop it. */}
                     <span
                         aria-hidden="true"
-                        className={`absolute bottom-3 right-3 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em] px-2.5 py-1.5 bg-surface/90 text-ink transition-opacity duration-300 ${playing ? 'opacity-100' : 'opacity-0'}`}
+                        className={`absolute bottom-3 right-3 flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em] px-2.5 py-1.5 glass text-ink transition-opacity duration-300 ${playing ? 'opacity-100' : 'opacity-0'}`}
                     >
                         <PauseGlyph />
                         {hint}
@@ -2126,14 +2126,14 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     {/* Labels fade out as their side runs out of room. */}
                     <span
                         aria-hidden="true"
-                        className="absolute top-3 left-3 font-mono text-[9px] uppercase tracking-[0.24em] px-2 py-1 bg-surface/90 text-ink transition-opacity duration-200 pointer-events-none"
+                        className="absolute top-3 left-3 font-mono text-[9px] uppercase tracking-[0.24em] px-2 py-1 glass text-ink transition-opacity duration-200 pointer-events-none"
                         style={{ opacity: pos > 12 ? 1 : 0 }}
                     >
                         {beforeLabel}
                     </span>
                     <span
                         aria-hidden="true"
-                        className="absolute top-3 right-3 font-mono text-[9px] uppercase tracking-[0.24em] px-2 py-1 bg-surface/90 text-ink transition-opacity duration-200 pointer-events-none"
+                        className="absolute top-3 right-3 font-mono text-[9px] uppercase tracking-[0.24em] px-2 py-1 glass text-ink transition-opacity duration-200 pointer-events-none"
                         style={{ opacity: pos < 88 ? 1 : 0 }}
                     >
                         {afterLabel}
@@ -3357,7 +3357,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             return (
                 <div className="min-h-screen bg-ground tone-ewave">
-                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -4588,7 +4588,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         // Shared chrome, identical in behaviour to Ewave's.
         const MindWellCaseStudy = ({ variant = 'short', onBack, onNext, onSwitchVariant, variantHref }) => (
             <div className="min-h-screen bg-ground tone-mindwell">
-                <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                     <button
                         onClick={onBack}
                         className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -6037,7 +6037,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
             return (
                 <div className="min-h-screen bg-ground tone-aurevia">
-                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full bg-surface/85 backdrop-blur-xl ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
+                    <div className="case-bar sticky top-3 z-40 mx-auto mt-3 w-fit max-w-[calc(100%-1.5rem)] rounded-full glass ring-1 ring-rule shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] p-1.5 flex items-center gap-2 md:gap-5">
                         <button
                             onClick={onBack}
                             className="group flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted hover:text-ink transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
@@ -6082,7 +6082,311 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             );
         };
 
+        // ============================================================
+        // DEVELOPMENT WORK — the builds from the dev portfolio, shown here
+        // so nobody has to leave the site to see them. Copy, tags and links
+        // are carried over as they appear on the dev portfolio. Each one has
+        // a screen recording: it previews on hover and plays in full in a
+        // player, with the live site one click away.
+        // ============================================================
+        const DEV_PROJECTS = [
+            {
+                id: 'ten10',
+                title: 'Ten10',
+                category: 'Technology Consultancy',
+                poster: '/assets/dev/ten10.jpg',
+                video: '/assets/dev/ten10.mp4',
+                tags: ['HTML5', 'CSS3', 'Vanilla JS'],
+                description: 'A modern digital experience for Ten10, redesigned to strengthen its visual identity, simplify the user journey, and create a more engaging conversion-focused website.',
+                link: 'https://test-amber-alpha-16.vercel.app/',
+                tone: '#E8408A'
+            },
+            {
+                id: 'ewave-site',
+                title: 'Ewave',
+                category: 'Fintech & Web3',
+                poster: '/assets/dev/ewave.jpg',
+                video: '/assets/dev/ewave.mp4',
+                tags: ['Stablecoin', 'Fintech', 'Web3'],
+                description: 'A borderless finance experience that helps users move, save, and manage stablecoins as easily as everyday money.',
+                link: 'https://useewave.com/',
+                tone: '#6C4CF1'
+            },
+            {
+                id: 'monocrm',
+                title: 'MonoCRM',
+                category: 'Financial Infrastructure',
+                poster: '/assets/dev/monocrm.png',
+                video: '/assets/dev/monocrm.mp4',
+                tags: ['React', 'Node.js', 'API'],
+                description: 'The open infrastructure powering modern sales teams. Link customer accounts, enrich data, and verify identity—all through a single, powerful API.',
+                link: 'https://firsttest-xi.vercel.app',
+                tone: '#2F7BFF'
+            },
+            {
+                id: 'nathan-leadgate',
+                title: 'Nathan Leadgate',
+                category: 'Advisory & Consulting',
+                poster: '/assets/dev/nathan-leadgate.jpg',
+                video: '/assets/dev/nathan-leadgate.mp4',
+                tags: ['HTML5', 'CSS3', 'Vanilla JS'],
+                description: 'A premium website experience for an evidence-led advisory firm, redesigned to clarify its offering, showcase its diagnostic methodology, and create a stronger path toward client engagement.',
+                link: 'https://nathan-redesign.vercel.app/',
+                tone: '#5B1A9B'
+            },
+            {
+                id: 'vo-photography',
+                title: 'VO Photography',
+                category: 'Photography Portfolio',
+                poster: '/assets/dev/vo-photography.png',
+                video: '/assets/dev/vo-photography.mp4',
+                tags: ['Next.js', 'Tailwind', 'Framer Motion'],
+                description: 'A stunning photography portfolio designed to showcase visual works with immersive galleries and smooth transitions.',
+                link: 'https://vophotography.vercel.app',
+                tone: '#C08A3E'
+            },
+            {
+                id: 'storyflow',
+                title: 'StoryFlow Agency',
+                category: 'Creative Agency',
+                poster: '/assets/dev/storyflow.png',
+                video: '/assets/dev/storyflow.mp4',
+                tags: ['Next.js', 'Framer Motion', 'Tailwind'],
+                description: 'A comprehensive digital agency platform designed to elevate brand narratives. Features immersive storytelling elements and a modern, fluid user interface.',
+                link: 'https://storyflowagency.vercel.app',
+                tone: '#1D1D1F'
+            },
+            {
+                id: 'whiskey-fix',
+                title: 'Whiskey Fix Band',
+                category: 'Music & Entertainment',
+                poster: '/assets/dev/whiskey-fix.png',
+                video: '/assets/dev/whiskey-fix.mp4',
+                tags: ['Next.js', 'Tailwind', 'Framer Motion'],
+                description: 'The official digital presence for Whiskey Fix Band. A responsive platform connecting fans with music, tour schedules, and exclusive content.',
+                link: 'https://whiskeyfixband.vercel.app',
+                tone: '#D97706'
+            }
+        ];
+
+        const hostOf = (url) => url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+        // A browser window around each build: traffic lights and the real
+        // address, so it reads as a live site at a glance. The recording
+        // only loads once someone hovers, so the page stays light.
+        const DevProjectCard = ({ project, featured = false, onOpen }) => {
+            const videoRef = useRef(null);
+            const [playing, setPlaying] = useState(false);
+            const canHover = typeof window !== 'undefined'
+                && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+                && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+            const start = () => {
+                if (!canHover || !videoRef.current) return;
+                const v = videoRef.current;
+                if (!v.src) v.src = project.video;
+                v.play().then(() => setPlaying(true)).catch(() => { });
+            };
+            const stop = () => {
+                const v = videoRef.current;
+                if (!v) return;
+                v.pause();
+                setPlaying(false);
+            };
+
+            return (
+                <article
+                    className="group card p-3 md:p-4 h-full flex flex-col"
+                    onMouseEnter={start}
+                    onMouseLeave={stop}
+                >
+                    <button
+                        type="button"
+                        onClick={() => onOpen(project.id)}
+                        aria-label={`Watch the ${project.title} walkthrough`}
+                        className="block w-full text-left rounded-[20px] overflow-hidden bg-sunk ring-1 ring-rule focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
+                    >
+                        {/* Window chrome */}
+                        <div className="flex items-center gap-3 px-4 h-10 bg-surface border-b border-rule">
+                            <span className="flex gap-1.5 shrink-0" aria-hidden="true">
+                                <span className="w-2.5 h-2.5 rounded-full bg-[#FF5F57]"></span>
+                                <span className="w-2.5 h-2.5 rounded-full bg-[#FEBC2E]"></span>
+                                <span className="w-2.5 h-2.5 rounded-full bg-[#28C840]"></span>
+                            </span>
+                            <span className="flex-1 min-w-0 flex justify-center">
+                                <span className="max-w-full truncate rounded-md bg-sunk px-3 py-0.5 text-[12px] text-muted font-mono">
+                                    {hostOf(project.link)}
+                                </span>
+                            </span>
+                            <span className="w-[42px] shrink-0" aria-hidden="true"></span>
+                        </div>
+
+                        <div className={`relative overflow-hidden ${featured ? 'aspect-[16/9]' : 'aspect-[16/10]'}`}>
+                            <img
+                                src={project.poster}
+                                alt=""
+                                loading="lazy"
+                                decoding="async"
+                                className={`absolute inset-0 w-full h-full object-cover object-top transition-[transform,opacity] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.02] ${playing ? 'opacity-0' : 'opacity-100'}`}
+                            />
+                            <video
+                                ref={videoRef}
+                                muted
+                                loop
+                                playsInline
+                                preload="none"
+                                aria-hidden="true"
+                                className={`absolute inset-0 w-full h-full object-cover object-top no-dim transition-opacity duration-500 ${playing ? 'opacity-100' : 'opacity-0'}`}
+                            />
+                            <span className={`absolute left-4 bottom-4 inline-flex items-center gap-2 rounded-full bg-black/60 backdrop-blur-md text-white pl-2 pr-3.5 py-1.5 text-[13px] font-medium transition-all duration-300 ${playing ? 'opacity-0 translate-y-1' : 'opacity-100'}`}>
+                                <span className="grid place-items-center w-6 h-6 rounded-full bg-white text-black"><Play size={10} /></span>
+                                Watch walkthrough
+                            </span>
+                        </div>
+                    </button>
+
+                    <div className={`flex-1 flex flex-col px-2 md:px-3 pt-5 pb-2 ${featured ? 'md:grid md:grid-cols-[1fr_1.2fr] md:gap-10' : ''}`}>
+                        <div>
+                            <p className="inline-flex items-center gap-2 text-[13px] font-medium text-muted">
+                                <span className="w-2 h-2 rounded-full" style={{ background: project.tone }}></span>
+                                {project.category}
+                            </p>
+                            <h3 className={`mt-2 font-semibold tracking-[-0.025em] text-ink ${featured ? 'text-3xl md:text-5xl' : 'text-2xl md:text-[28px]'}`}>
+                                {project.title}
+                            </h3>
+                        </div>
+                        <div className="flex-1 flex flex-col">
+                            <p className={`text-[15px] md:text-base text-body leading-relaxed ${featured ? 'mt-3 md:mt-1' : 'mt-3'}`}>{project.description}</p>
+                            <div className="flex flex-wrap items-center justify-between gap-3 mt-auto pt-5">
+                                <ul className="flex flex-wrap gap-1.5" aria-label="Built with">
+                                    {project.tags.map((tag) => (
+                                        <li key={tag} className="rounded-full bg-sunk px-2.5 py-1 text-[12px] font-medium text-body-strong">{tag}</li>
+                                    ))}
+                                </ul>
+                                <a
+                                    href={project.link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink hover:opacity-60 transition-opacity"
+                                >
+                                    Visit live site <ArrowUpRight size={14} />
+                                    <span className="sr-only">(opens {project.title} in a new tab)</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            );
+        };
+
+        // Full player. Click-to-open is a user gesture, so it can autoplay
+        // with sound where a recording has any. Esc, the backdrop and the
+        // close button all dismiss it; arrows step through the builds.
+        const DevPlayer = ({ index, onClose, onStep }) => {
+            const project = DEV_PROJECTS[index];
+            const closeRef = useRef(null);
+            const videoRef = useRef(null);
+
+            // Try with sound first (opening the player was a click); if the
+            // browser still refuses, play muted rather than sit on a poster.
+            useEffect(() => {
+                const v = videoRef.current;
+                if (!v) return;
+                v.muted = false;
+                v.play().catch(() => {
+                    v.muted = true;
+                    v.play().catch(() => { });
+                });
+            }, [index]);
+
+            useEffect(() => {
+                const previous = document.activeElement;
+                const { overflow } = document.body.style;
+                document.body.style.overflow = 'hidden';
+                closeRef.current && closeRef.current.focus();
+                return () => {
+                    document.body.style.overflow = overflow;
+                    if (previous && previous.focus) previous.focus({ preventScroll: true });
+                };
+            }, []);
+
+            useEffect(() => {
+                const onKey = (event) => {
+                    if (event.key === 'Escape') onClose();
+                    if (event.key === 'ArrowRight') onStep(1);
+                    if (event.key === 'ArrowLeft') onStep(-1);
+                };
+                window.addEventListener('keydown', onKey);
+                return () => window.removeEventListener('keydown', onKey);
+            }, [onClose, onStep]);
+
+            return (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={`${project.title} walkthrough`}
+                    className="fixed inset-0 z-[90] flex items-center justify-center p-3 md:p-8 bg-black/75 backdrop-blur-md animate-[devfade_200ms_ease-out]"
+                    onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
+                >
+                    <div className="w-full max-w-6xl max-h-full flex flex-col rounded-[28px] bg-surface overflow-hidden shadow-2xl">
+                        <div className="flex items-center gap-3 px-4 md:px-5 h-14 border-b border-rule shrink-0">
+                            <span className="flex gap-1.5 shrink-0" aria-hidden="true">
+                                <span className="w-3 h-3 rounded-full bg-[#FF5F57]"></span>
+                                <span className="w-3 h-3 rounded-full bg-[#FEBC2E]"></span>
+                                <span className="w-3 h-3 rounded-full bg-[#28C840]"></span>
+                            </span>
+                            <span className="flex-1 min-w-0 truncate text-center text-[13px] font-mono text-muted">{hostOf(project.link)}</span>
+                            <button
+                                ref={closeRef}
+                                type="button"
+                                onClick={onClose}
+                                aria-label="Close"
+                                className="grid place-items-center w-9 h-9 rounded-full bg-sunk hover:bg-rule transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-focusring"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="bg-black flex items-center justify-center min-h-0">
+                            <video
+                                key={project.id}
+                                ref={videoRef}
+                                src={project.video}
+                                poster={project.poster}
+                                controls
+                                playsInline
+                                className="w-full max-h-[62vh] object-contain no-dim"
+                            />
+                        </div>
+
+                        <div className="px-5 md:px-7 py-5 flex flex-col md:flex-row md:items-center gap-4 md:gap-8 shrink-0">
+                            <div className="flex-1 min-w-0">
+                                <p className="inline-flex items-center gap-2 text-[13px] font-medium text-muted">
+                                    <span className="w-2 h-2 rounded-full" style={{ background: project.tone }}></span>
+                                    {project.category} · {index + 1} of {DEV_PROJECTS.length}
+                                </p>
+                                <h3 className="text-2xl font-semibold tracking-[-0.025em] mt-1">{project.title}</h3>
+                                <p className="text-[15px] text-body leading-relaxed mt-1 line-clamp-2">{project.description}</p>
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                                <button type="button" onClick={() => onStep(-1)} aria-label="Previous build" className="grid place-items-center w-11 h-11 rounded-full bg-sunk hover:bg-rule transition-colors">
+                                    <ArrowLeft size={16} />
+                                </button>
+                                <button type="button" onClick={() => onStep(1)} aria-label="Next build" className="grid place-items-center w-11 h-11 rounded-full bg-sunk hover:bg-rule transition-colors">
+                                    <ArrowRight size={16} />
+                                </button>
+                                <a href={project.link} target="_blank" rel="noopener noreferrer" className="pill-btn pill-btn-solid">
+                                    Visit live site <ArrowUpRight size={16} />
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
         const Portfolio = () => {
+            const [devOpen, setDevOpen] = useState(null);
             const theme = useTheme();
             const [activeSection, setActiveSection] = useState('home');
             const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -6501,7 +6805,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const currentProjectData = projects.find(p => p.id === currentView);
 
             const onWorkRoute = route.name === 'work';
-            const navItems = ['Work', 'Resume', 'About', 'Writing', 'Contact'];
+            const navItems = ['Work', 'Builds', 'Resume', 'About', 'Writing', 'Contact'];
             const isNavActive = (key) => {
                 const isCurrentPage = (key === 'about' || key === 'resume') && route.name === key;
                 return isCurrentPage || (activeSection === key && route.name === 'home');
@@ -6540,7 +6844,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         steps aside there rather than stacking two headers. */}
                     {!onWorkRoute && (
                         <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
-                            <div className="pointer-events-auto flex items-center gap-1 rounded-full bg-surface/85 backdrop-blur-xl shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] ring-1 ring-rule p-1.5">
+                            <div className="pointer-events-auto flex items-center gap-1 rounded-full glass shadow-[0_18px_40px_-22px_rgba(16,16,24,0.35)] ring-1 ring-rule p-1.5">
                                 <a
                                     {...linkProps({ name: 'home' })}
                                     aria-label="Praise Akinde, home"
@@ -6600,7 +6904,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     )}
 
                     {/* MOBILE MENU: a sheet of rounded rows under the pill. */}
-                    <div className={`fixed inset-0 z-40 bg-ground/95 backdrop-blur-xl pt-24 px-4 md:hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-6 opacity-0 pointer-events-none'}`}>
+                    <div className={`fixed inset-0 z-40 glass-ground pt-24 px-4 md:hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-6 opacity-0 pointer-events-none'}`}>
                         <nav className="card p-2 flex flex-col" aria-label="Main">
                             {navItems.map((item) => (
                                 <a
@@ -6801,66 +7105,48 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     </div>
                                 </section>
 
-                                {/* FRONTEND DEVELOPMENT & AI ASSISTED BUILDS
-                                    A dark card with the tools as an app dock. */}
-                                <section id="products" className="py-8 md:py-12">
+                                {/* BUILDS — frontend development & AI assisted builds,
+                                    in the page rather than on another site. One
+                                    featured build, then two to a row. */}
+                                <section id="builds" className="py-16 md:py-24 scroll-mt-24">
                                     <div className="max-w-6xl mx-auto px-5 md:px-8">
                                         <Reveal>
-                                            <p className="label mb-4">Frontend Development &amp; AI Assisted Builds</p>
-                                            <a
-                                                href="https://praiseakindedev.vercel.app/"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="group block focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
-                                            >
-                                                <div data-surface="inverse" className="relative overflow-hidden rounded-[36px] bg-[#111113] text-ink p-7 md:p-12 lg:p-14">
-                                                    <div
-                                                        aria-hidden="true"
-                                                        className="absolute inset-0 opacity-[0.08] group-hover:opacity-[0.14] transition-opacity duration-700"
-                                                        style={{
-                                                            backgroundImage:
-                                                                'linear-gradient(to right, #fff 1px, transparent 1px), linear-gradient(to bottom, #fff 1px, transparent 1px)',
-                                                            backgroundSize: '48px 48px',
-                                                            maskImage: 'radial-gradient(ellipse at 70% 30%, #000 20%, transparent 75%)',
-                                                            WebkitMaskImage: 'radial-gradient(ellipse at 70% 30%, #000 20%, transparent 75%)'
-                                                        }}
-                                                    ></div>
-                                                    <div aria-hidden="true" className="absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full blur-3xl opacity-40" style={{ background: 'radial-gradient(circle, #7B4DFF 0%, #2F7BFF 45%, transparent 70%)' }}></div>
-
-                                                    <div className="relative grid lg:grid-cols-[1.2fr_1fr] gap-10 items-end">
-                                                        <div>
-                                                            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[13px] font-medium text-body-strong">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]"></span>
-                                                                Live site
-                                                            </span>
-                                                            <h3 className="mt-6 text-4xl md:text-6xl font-semibold tracking-[-0.035em] leading-[1.02] max-w-xl">
-                                                                Frontend Development Projects
-                                                            </h3>
-                                                            <p className="mt-5 text-lg text-body max-w-lg leading-relaxed">
-                                                                Products and interfaces built with frontend development, AI workflows, and rapid prototyping.
-                                                            </p>
-                                                            <p className="mt-6 text-sm text-muted">
-                                                                praiseakindedev.vercel.app · Separate site. Opens in a new tab.
-                                                            </p>
-                                                        </div>
-
-                                                        <div className="flex flex-col items-start lg:items-end gap-5">
-                                                            <div className="dock" style={{ background: 'rgba(255,255,255,0.08)' }} aria-label="React · Tailwind · Framer · AI workflows">
-                                                                <span className="dock-icon" style={{ background: '#20232A' }} title="React"><ReactGlyph /></span>
-                                                                <span className="dock-icon" style={{ background: '#0F172A' }} title="Tailwind"><TailwindGlyph /></span>
-                                                                <span className="dock-icon" style={{ background: '#0055FF' }} title="Framer"><FramerGlyph /></span>
-                                                                <span className="dock-icon" style={{ background: 'linear-gradient(135deg,#FF8A1F,#FF3B5C 50%,#7B4DFF)' }} title="AI workflows"><Sparkle size={24} /></span>
-                                                            </div>
-                                                            <span className="pill-btn bg-white text-[#111113] group-hover:shadow-[0_10px_30px_-10px_rgba(255,255,255,0.5)]">
-                                                                Visit the site <ArrowUpRight size={16} />
-                                                            </span>
-                                                        </div>
-                                                    </div>
+                                            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 md:mb-14">
+                                                <div className="max-w-2xl">
+                                                    <p className="label mb-4">Frontend Development &amp; AI Assisted Builds</p>
+                                                    <h2 className="text-4xl md:text-6xl font-semibold tracking-[-0.035em]">
+                                                        Frontend Development Projects
+                                                    </h2>
+                                                    <p className="mt-5 text-lg text-muted leading-relaxed">
+                                                        Products and interfaces built with frontend development, AI workflows, and rapid prototyping.
+                                                    </p>
                                                 </div>
-                                            </a>
+                                                <div className="dock self-start md:self-auto shrink-0" aria-label="React · Tailwind · Framer · AI workflows">
+                                                    <span className="dock-icon" style={{ background: '#20232A' }} title="React"><ReactGlyph /></span>
+                                                    <span className="dock-icon" style={{ background: '#0F172A' }} title="Tailwind"><TailwindGlyph /></span>
+                                                    <span className="dock-icon" style={{ background: '#0055FF' }} title="Framer"><FramerGlyph /></span>
+                                                    <span className="dock-icon" style={{ background: 'linear-gradient(135deg,#FF8A1F,#FF3B5C 50%,#7B4DFF)' }} title="AI workflows"><Sparkle size={24} /></span>
+                                                </div>
+                                            </div>
                                         </Reveal>
+
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+                                            {DEV_PROJECTS.map((project, i) => (
+                                                <Reveal key={project.id} delay={i === 0 ? 0 : ((i - 1) % 2) * 100} className={i === 0 ? 'md:col-span-2' : 'h-full'}>
+                                                    <DevProjectCard project={project} featured={i === 0} onOpen={() => setDevOpen(i)} />
+                                                </Reveal>
+                                            ))}
+                                        </div>
                                     </div>
                                 </section>
+
+                                {devOpen !== null && (
+                                    <DevPlayer
+                                        index={devOpen}
+                                        onClose={() => setDevOpen(null)}
+                                        onStep={(dir) => setDevOpen((cur) => (cur + dir + DEV_PROJECTS.length) % DEV_PROJECTS.length)}
+                                    />
+                                )}
 
                                 {/* EXPERIENCE + APPROACH — bento. */}
                                 <section className="py-16 md:py-24">

@@ -56,11 +56,32 @@ createServer(async (req, res) => {
 
   try {
     const body = await readFile(target);
-    res.writeHead(200, {
+    const headers = {
       'Content-Type': TYPES[path.extname(target).toLowerCase()] || 'application/octet-stream',
       // No caching: a rebuild should show up on refresh, not on a hard reload.
-      'Cache-Control': 'no-store'
-    });
+      'Cache-Control': 'no-store',
+      'Accept-Ranges': 'bytes'
+    };
+
+    // Byte ranges, as Vercel serves them. Browsers fetch larger videos in
+    // ranges and refuse to play them from a server that ignores the header.
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (range) {
+      const size = body.length;
+      let start = range[1] === '' ? size - Number(range[2]) : Number(range[1]);
+      let end = range[1] !== '' && range[2] !== '' ? Number(range[2]) : size - 1;
+      end = Math.min(end, size - 1);
+      if (start >= size || start > end || start < 0) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}` });
+        res.end();
+        return;
+      }
+      res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': end - start + 1 });
+      res.end(body.subarray(start, end + 1));
+      return;
+    }
+
+    res.writeHead(200, headers);
     res.end(body);
   } catch {
     res.writeHead(500, { 'Content-Type': 'text/plain' });
