@@ -3,13 +3,12 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   THEME TOKENS — "soft cards" redesign
+   THEME TOKENS — soft cards, daylight and dark
 
    Every colour on the site resolves through one of these. The palette moved
-   from editorial monochrome (hairlines on warm paper) to a light, Apple-like
-   canvas: cool grey ground, white rounded cards, depth from tone rather
-   than shadow (as in dark mode), and one
-   colour per project.
+   from editorial monochrome to soft cards. Daylight uses warm paper,
+   white surfaces and fine strokes; dark keeps its original depth.
+   The colourful folders and small inline tiles carry the personality.
 
    Three states, not two. An explicit choice stamps data-theme on <html>;
    the default "system" setting stamps nothing, and only prefers-color-scheme
@@ -21,43 +20,49 @@
 :root {
   color-scheme: light;
 
-  --ground: #F0F0F3;        /* page canvas */
+  --ground: #FAF9F6;        /* warm paper canvas */
   --surface: #FFFFFF;       /* cards */
-  --surface-2: #FAFAFB;     /* hover tint */
-  --sunk: #EDEDF1;          /* image wells, inset panels */
+  --surface-2: #F7F6F3;     /* hover tint */
+  --sunk: #F1EFEB;          /* image wells, inset panels */
 
-  --ink: #1D1D1F;           /* headings */
-  --body-strong: #3A3A3C;
-  --body: #48484A;
-  --muted: #6E6E73;
-  --faint: #8E8E93;
+  --ink: #242529;           /* headings */
+  --body-strong: #3F4248;
+  --body: #53565D;
+  --muted: #62666D;
+  --faint: #696D75;
 
-  --rule: #E4E4E9;          /* hairlines, card edges */
-  --rule-strong: #C7C7CC;
+  --rule: #E7E4DE;          /* hairlines, card edges */
+  --rule-strong: #CDC9C1;
 
-  --inverse: #1D1D1F;
+  --inverse: #242529;
   --on-inverse: #FFFFFF;
 
   --panel: #1D1D1F;
   --panel-hover: #000000;
   --panel-rule: transparent;
 
-  --focus: #0A84FF;
+  --focus: #0969D5;
 
   /* Shared by the whole system. */
-  --accent: #0A84FF;
+  --accent: #0969D5;
   --radius-card: 28px;
   --radius-media: 20px;
-  /* Light mode gets its depth the way dark mode does: from tone, not from
-     shadow. White cards sit on a slightly deeper canvas with a hairline
-     edge, and only things that genuinely float (bars, the dock, a lifted
-     photo) keep a short, soft shadow. */
-  --shadow-card: none;
-  --shadow-float: 0 6px 20px -10px rgba(16, 16, 24, 0.14);
-  --shadow-bar: 0 6px 20px -12px rgba(16, 16, 24, 0.16);
-  --shadow-media: 0 1px 2px rgba(16, 16, 24, 0.06), 0 10px 24px -16px rgba(16, 16, 24, 0.22);
-  --shadow-lifted: 0 14px 34px -18px rgba(16, 16, 24, 0.3);
-  --card-edge: rgba(16, 16, 24, 0.07);
+  /* A zero-blur ring is a stroke, with no cast shadow. Keep shadow-card a
+     valid list item: `none, <ring>` invalidates the entire declaration. */
+  --shadow-card: 0 0 0 0 transparent;
+  --shadow-float: 0 0 0 0 transparent;
+  --shadow-bar: 0 0 0 0 transparent;
+  --shadow-media: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-lifted: 0 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-control: 0 0 0 1px rgba(0, 0, 0, 0.09);
+  --media-edge: rgba(0, 0, 0, 0.08);
+  --card-edge: rgba(36, 30, 20, 0.09);
+
+  --hero-wash: radial-gradient(ellipse at 88% 22%, rgba(255, 219, 174, 0.18), transparent 52%), radial-gradient(ellipse at 8% 65%, rgba(220, 209, 255, 0.14), transparent 50%);
+  --proof-rule: var(--rule);
+  --proof-padding: 1.75rem;
+  --work-card-fill: var(--surface);
+  --contact-fill: linear-gradient(150deg, #F4F0FF 0%, #EDE6FF 100%);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -93,6 +98,13 @@
     --shadow-bar: 0 18px 40px -22px rgba(16, 16, 24, 0.35);
     --shadow-media: 0 20px 40px -20px rgba(0, 0, 0, 0.45);
     --shadow-lifted: 0 30px 70px -28px rgba(0, 0, 0, 0.55);
+    --shadow-control: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+    --media-edge: transparent;
+    --hero-wash: none;
+    --proof-rule: transparent;
+    --proof-padding: 0;
+    --work-card-fill: var(--surface);
+    --contact-fill: linear-gradient(150deg, color-mix(in srgb, #7B4DFF 16%, #1C1C1E) 0%, color-mix(in srgb, #7B4DFF 10%, #161618) 100%);
   }
 }
 
@@ -128,6 +140,13 @@
   --shadow-bar: 0 18px 40px -22px rgba(16, 16, 24, 0.35);
   --shadow-media: 0 20px 40px -20px rgba(0, 0, 0, 0.45);
   --shadow-lifted: 0 30px 70px -28px rgba(0, 0, 0, 0.55);
+  --shadow-control: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --media-edge: transparent;
+  --hero-wash: none;
+  --proof-rule: transparent;
+  --proof-padding: 0;
+  --work-card-fill: var(--surface);
+  --contact-fill: linear-gradient(150deg, color-mix(in srgb, #7B4DFF 16%, #1C1C1E) 0%, color-mix(in srgb, #7B4DFF 10%, #161618) 100%);
 }
 
 /* --------------------------------------------------------------------------
@@ -177,17 +196,26 @@
 .tone-greenwaste   { --tone: #FFC21A; --tone-ink: #715000; --tone-soft: #FFE9A3; --tone-wash: #FFFBEE; --tone-on: #1D1D1F; }
 .tone-neutral      { --tone: #1D1D1F; --tone-ink: #1D1D1F; --tone-soft: #EBEBEF; --tone-on: #FFFFFF; }
 
+/* Keep the vivid project colour for decoration; small white labels need
+   the deeper ink shade on their solid background in daylight. */
+:where(.tone-aurevia, .tone-ewave, .tone-mindwell, .tone-swiftconnect, .tone-washhub, .tone-neutral) {
+  --tone-solid: var(--tone-ink);
+}
+.tone-greenwaste { --tone-solid: var(--tone); }
+
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) [class*="tone-"] {
     --tone-wash: var(--surface);
     --tone-soft: color-mix(in srgb, var(--tone) 16%, #1C1C1E);
     --tone-ink: color-mix(in srgb, var(--tone) 70%, #FFFFFF);
+    --tone-solid: var(--tone);
   }
 }
 :root[data-theme="dark"] [class*="tone-"] {
   --tone-wash: var(--surface);
   --tone-soft: color-mix(in srgb, var(--tone) 16%, #1C1C1E);
   --tone-ink: color-mix(in srgb, var(--tone) 70%, #FFFFFF);
+  --tone-solid: var(--tone);
 }
 
 /* --------------------------------------------------------------------------
@@ -196,6 +224,483 @@
 body {
   background-color: var(--ground);
   color: var(--ink);
+}
+
+/* Daylight has its own surface treatment. The dark values above keep the
+   same layout and appearance when selected explicitly or by the system. */
+#home {
+  background-image: var(--hero-wash);
+}
+
+.hero-proof {
+  padding-top: var(--proof-padding);
+  background: linear-gradient(var(--proof-rule), var(--proof-rule)) top / 100% 1px no-repeat;
+}
+
+.work-card {
+  background: var(--work-card-fill);
+}
+
+/* A note waiting to be written, using the site's existing neutral surfaces
+   and the same purple and yellow accents as Selected Work. */
+.contact-studio {
+  --contact-surface: var(--surface);
+  --contact-ink: var(--ink);
+  --contact-muted: var(--muted);
+  --contact-accent: #5B2EE0;
+  --contact-accent-hover: #4B1FD1;
+  --contact-on-accent: #FFFFFF;
+  --contact-hello: #5B2EE0;
+  --contact-edge: rgba(91, 46, 224, 0.16);
+  --contact-hover: rgba(91, 46, 224, 0.08);
+  --contact-seal-fill: #FFE9A3;
+  --contact-art-accent: #7B4DFF;
+  --envelope-back: #DCD1FF;
+  --envelope-front: #DCD1FF;
+  --envelope-fold: #F6F3FF;
+  --envelope-edge: rgba(123, 77, 255, 0.2);
+  --paper: #FAF9F6;
+  --paper-ink: #242529;
+  --paper-rule: #E7E4DE;
+
+  position: relative;
+  padding: 44px 48px 24px;
+  border: 1px solid var(--contact-edge);
+  border-radius: 32px;
+  background: var(--contact-fill);
+  color: var(--contact-ink);
+  box-shadow: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .contact-studio {
+    --contact-accent: #9B7BFF;
+    --contact-accent-hover: #B59AFF;
+    --contact-on-accent: #120A2B;
+    --contact-hello: #B59AFF;
+    --contact-edge: rgba(181, 154, 255, 0.22);
+    --contact-hover: rgba(181, 154, 255, 0.1);
+    --envelope-back: color-mix(in srgb, #7B4DFF 16%, #1C1C1E);
+    --envelope-front: color-mix(in srgb, #7B4DFF 16%, #1C1C1E);
+    --envelope-fold: color-mix(in srgb, #7B4DFF 10%, #1C1C1E);
+    --envelope-edge: rgba(181, 154, 255, 0.26);
+  }
+}
+
+:root[data-theme="dark"] .contact-studio {
+  --contact-accent: #9B7BFF;
+  --contact-accent-hover: #B59AFF;
+  --contact-on-accent: #120A2B;
+  --contact-hello: #B59AFF;
+  --contact-edge: rgba(181, 154, 255, 0.22);
+  --contact-hover: rgba(181, 154, 255, 0.1);
+  --envelope-back: color-mix(in srgb, #7B4DFF 16%, #1C1C1E);
+  --envelope-front: color-mix(in srgb, #7B4DFF 16%, #1C1C1E);
+  --envelope-fold: color-mix(in srgb, #7B4DFF 10%, #1C1C1E);
+  --envelope-edge: rgba(181, 154, 255, 0.26);
+}
+
+.contact-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 26px;
+  color: var(--contact-accent);
+  font-size: 11px;
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.contact-eyebrow svg { width: 17px; height: 17px; }
+
+.contact-composition {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 3.5vw, 48px);
+}
+
+.contact-copy { position: relative; min-width: 0; z-index: 1; }
+
+.contact-headline {
+  margin: 0;
+  font-size: clamp(54px, 5.5vw, 72px);
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+
+.contact-headline > span { display: block; }
+
+.contact-headline .contact-hello {
+  position: relative;
+  width: fit-content;
+  margin-top: -3px;
+  padding-right: 10px;
+  color: var(--contact-hello);
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: 1.56em;
+  line-height: 0.92;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+.contact-hello svg {
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 12px;
+  overflow: visible;
+  color: var(--contact-hello);
+  opacity: 0.55;
+}
+
+.contact-description {
+  max-width: 400px;
+  margin-top: 24px;
+  color: var(--contact-muted);
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.contact-actions { margin-top: 24px; }
+
+.contact-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 14px 21px;
+  border-radius: 999px;
+  background: var(--contact-accent);
+  color: var(--contact-on-accent);
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.contact-send:hover {
+  background: var(--contact-accent-hover);
+  color: var(--contact-on-accent);
+}
+
+.contact-send svg:first-child { width: 18px; height: 18px; }
+.contact-send svg:last-child { width: 16px; height: 16px; margin-left: 7px; }
+
+.contact-email-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 12px;
+  row-gap: 0;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.contact-email {
+  min-width: 0;
+  max-width: 100%;
+  padding-block: 10px;
+  border-radius: 3px;
+  color: var(--contact-muted);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+  transition: color 150ms ease;
+}
+
+.contact-email:hover { color: var(--contact-accent); }
+
+.contact-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--contact-edge);
+  border-radius: 999px;
+  color: var(--contact-ink);
+  background: transparent;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.contact-copy-btn:hover { background: var(--contact-hover); }
+.contact-copy-btn svg { width: 13px; height: 13px; }
+
+.contact-copy-status {
+  min-height: 1.4em;
+  margin-top: 1px;
+  color: var(--contact-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.contact-art {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 420 / 360;
+  margin-left: auto;
+  pointer-events: none;
+  user-select: none;
+}
+
+.contact-envelope-back,
+.contact-envelope-front {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.contact-envelope-back { z-index: 0; }
+.contact-envelope-front { z-index: 2; }
+
+.contact-letter {
+  position: absolute;
+  left: 17%;
+  top: 5%;
+  z-index: 1;
+  width: 66%;
+  height: 72%;
+  padding: 4.76cqw;
+  overflow: hidden;
+  border: 1px solid var(--paper-rule);
+  border-radius: 2.86cqw;
+  background: var(--paper);
+  color: var(--paper-ink);
+  transform: rotate(-7deg);
+  transform-origin: 50% 85%;
+}
+
+.contact-letter-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--paper-ink);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 2.14cqw;
+  line-height: 1.5;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+}
+
+.contact-stamp {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 10.48cqw;
+  height: 11.9cqw;
+  padding: 0.714cqw;
+  border: 1px dashed var(--rule-strong);
+  background: #FFFFFF;
+  transform: rotate(8deg);
+}
+
+.contact-stamp img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+.contact-letter-greeting,
+.contact-letter-message {
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+.contact-letter-greeting { margin-top: 1.19cqw; font-size: 6.67cqw; line-height: 1.1; }
+.contact-letter-message { margin-top: 0.95cqw; font-size: 7.62cqw; line-height: 1.05; }
+.contact-letter-message > span { display: block; }
+
+.contact-letter-lines {
+  height: 4.52cqw;
+  margin-top: 3.81cqw;
+  background: repeating-linear-gradient(to bottom, var(--paper-rule) 0 1px, transparent 1px 2.14cqw);
+}
+
+.contact-seal {
+  position: absolute;
+  right: 8%;
+  bottom: 3%;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 15.24cqw;
+  height: 15.24cqw;
+  border: 1px solid rgba(113, 80, 0, 0.18);
+  border-radius: 50%;
+  background: var(--contact-seal-fill);
+  color: var(--paper-ink);
+  font-family: 'Caveat', 'Segoe Print', cursive;
+  font-size: 7.14cqw;
+  line-height: 1;
+  font-weight: 600;
+  transform: rotate(12deg);
+}
+
+.contact-seal > span {
+  font-family: 'Inter', ui-sans-serif, sans-serif;
+  font-size: 6px;
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.contact-social-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--contact-edge);
+}
+
+.contact-chat { display: flex; flex-direction: column; align-items: flex-start; }
+.contact-chat > :first-child { color: var(--contact-muted); font-size: 12px; line-height: 1.5; }
+
+.contact-whatsapp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding-block: 8px;
+  border-radius: 5px;
+  color: var(--contact-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.contact-whatsapp > span:first-child {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #189A5D;
+}
+
+.contact-socials { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 14px; }
+
+.contact-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 10px 2px;
+  border-radius: 5px;
+  color: var(--contact-muted);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  transition: color 150ms ease;
+}
+
+.contact-social svg { width: 14px; height: 14px; flex-shrink: 0; }
+.contact-social-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: #FFFFFF;
+}
+.contact-social-icon svg { width: 14px; height: 14px; }
+.contact-social:hover, .contact-whatsapp:hover { color: var(--contact-accent); }
+
+.contact-studio :is(a, button):focus-visible,
+.contact-back-top:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.contact-colophon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  padding: 12px 4px 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.contact-back-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  border-radius: 4px;
+  transition: color 150ms ease;
+}
+.contact-back-top:hover { color: var(--ink); }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .contact-letter { transition: transform 350ms cubic-bezier(0.2, 0, 0, 1); }
+  .contact-studio:hover .contact-letter { transform: translateY(-8px) rotate(-9deg); }
+}
+
+@media (max-width: 760px) {
+  .contact-studio { padding: 28px 24px 20px; }
+  .contact-eyebrow { margin-bottom: 24px; font-size: 10px; }
+  .contact-composition { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .contact-headline { font-size: 48px; }
+  .contact-headline .contact-hello { font-size: 80px; }
+  .contact-description { margin-top: 20px; }
+  .contact-art { max-width: 300px; margin: 0 auto; }
+  .contact-seal > span { display: none; }
+  .contact-social-bar { align-items: stretch; flex-direction: column; margin-top: 18px; gap: 8px; }
+  .contact-socials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 4px; }
+  .contact-social { min-width: 0; font-size: 12px; }
+}
+
+@media (max-width: 360px) {
+  .contact-studio { padding-inline: 20px; }
+  .contact-headline { font-size: 40px; }
+  .contact-headline .contact-hello { font-size: 72px; }
+  .contact-letter-lines { display: none; }
+  .contact-colophon { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-studio *, .contact-back-top { transition: none; }
+}
+
+.work-preview,
+.media-frame,
+#main .story-frame {
+  outline: 1px solid var(--media-edge);
+  outline-offset: -1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #work .work-card,
+  #work .work-preview {
+    transition: none;
+    transform: none;
+  }
 }
 
 /* Photography is shot for a light page. Taking a little brightness out of it
@@ -299,6 +804,63 @@ body {
     box-shadow: 0 0 0 1px var(--rule);
   }
 
+  /* One shared work collection, with two comfortable pill tabs. */
+  .work-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 6px;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  .work-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.65rem 1rem;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.2;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: color 150ms ease, background-color 150ms ease;
+  }
+
+  .work-tab[aria-selected="true"] {
+    background: var(--inverse);
+    color: var(--on-inverse);
+    font-weight: 600;
+  }
+
+  .work-tab:not([aria-selected="true"]):hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+
+  .work-tab:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (min-width: 640px) {
+    .work-tab {
+      padding-inline: 1.25rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .work-tab {
+      transition: none;
+    }
+  }
+
   /* Inline icon tiles inside a sentence, the way the hero reads. */
   .inline-tile {
     display: inline-grid;
@@ -315,41 +877,6 @@ body {
   .inline-tile svg {
     width: 62%;
     height: 62%;
-  }
-
-  /* App-dock row of social and tool icons. */
-  .dock {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px;
-    border-radius: 22px;
-    background: color-mix(in srgb, var(--surface) 78%, transparent);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: var(--shadow-float), 0 0 0 1px var(--card-edge);
-  }
-
-  .dock-icon {
-    display: grid;
-    place-items: center;
-    width: 48px;
-    height: 48px;
-    border-radius: 13px;
-    color: #fff;
-    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-
-  .dock-icon:hover,
-  .dock-icon:focus-visible {
-    transform: translateY(-6px) scale(1.08);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dock-icon:hover,
-    .dock-icon:focus-visible {
-      transform: none;
-    }
   }
 
   /* --- Folder cards (selected work) --- */
@@ -527,4 +1054,76 @@ body {
   background: color-mix(in srgb, var(--ground) 94%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
+}
+
+/* --------------------------------------------------------------------------
+   Motion, only where it tells the reader something:
+   - the hero arrives in reading order, its icon tiles popping in last;
+   - switching a work tab fades the new set in, so the change is noticed;
+   - the contact letter slides out of its envelope once, the underline
+     under "hello." is drawn, and the seal is pressed on.
+   Everything else stays still. Reduced motion gets the final state.
+   -------------------------------------------------------------------------- */
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tile-pop {
+  from { opacity: 0; transform: scale(0.4) rotate(-12deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-in {
+    animation: hero-rise 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    animation-delay: var(--d, 0ms);
+  }
+
+  #home p.hero-in .inline-tile { animation: tile-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+  #home p.hero-in .inline-tile:nth-child(2) { animation-delay: 420ms; }
+  #home p.hero-in .inline-tile:nth-child(3) { animation-delay: 500ms; }
+  #home p.hero-in .inline-tile:nth-child(4) { animation-delay: 580ms; }
+  #home p.hero-in .inline-tile:nth-child(5) { animation-delay: 660ms; }
+
+  .work-panel-in { animation: panel-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+  .work-tab { transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease; }
+
+  .contact-studio .contact-letter {
+    transform: translateY(28%) rotate(-2deg);
+    transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1) 150ms;
+  }
+  .contact-studio.is-open .contact-letter { transform: rotate(-7deg); }
+
+  .contact-studio .contact-seal {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+    transition: opacity 200ms ease 750ms, transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 750ms;
+  }
+  .contact-studio.is-open .contact-seal { opacity: 1; transform: rotate(12deg); }
+
+  .contact-hello-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 700ms cubic-bezier(0.65, 0, 0.35, 1) 450ms;
+  }
+  .contact-studio.is-open .contact-hello-line { stroke-dashoffset: 0; }
+
+  .contact-send svg:last-child { transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1); }
+  .contact-send:hover svg:last-child { transform: translate(2px, -2px); }
+  .contact-send { transition: background-color 150ms ease, color 150ms ease, transform 160ms ease; }
+  .contact-send:active { transform: scale(0.97); }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .contact-studio.is-open:hover .contact-letter {
+    transform: translateY(-8px) rotate(-9deg);
+    transition-duration: 350ms;
+    transition-delay: 0ms;
+  }
 }

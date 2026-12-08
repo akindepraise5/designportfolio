@@ -63,26 +63,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         const Lightning = (p) => <LineIcon {...p}><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="currentColor" /></LineIcon>;
         const Sparkle = (p) => <LineIcon {...p}><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2z" fill="currentColor" /><path d="M19 17.5l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z" fill="currentColor" /></LineIcon>;
         const EnvelopeGlyph = (p) => <LineIcon size={18} {...p}><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3.8 6.8l8.2 6.2 8.2-6.2" /></LineIcon>;
-        const ReactGlyph = () => (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#61DAFB" strokeWidth="1.2" aria-hidden="true">
-                <circle cx="12" cy="12" r="1.9" fill="#61DAFB" stroke="none" />
-                <ellipse cx="12" cy="12" rx="10" ry="4" />
-                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" />
-                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" />
-            </svg>
-        );
-        const TailwindGlyph = () => (
-            <svg viewBox="0 0 24 24" width="28" height="28" fill="#38BDF8" aria-hidden="true">
-                <path d="M12 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.3.74 1.9 1.35.98 1 2.1 2.15 4.6 2.15 2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.3-.74-1.9-1.35C15.62 7.15 14.5 6 12 6zm-5 6c-2.67 0-4.33 1.33-5 4 1-1.33 2.17-1.83 3.5-1.5.76.19 1.3.74 1.9 1.35C8.38 16.85 9.5 18 12 18c2.67 0 4.33-1.33 5-4-1 1.33-2.17 1.83-3.5 1.5-.76-.19-1.3-.74-1.9-1.35C10.62 13.15 9.5 12 7 12z" />
-            </svg>
-        );
-        const FramerGlyph = () => (
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="#fff" aria-hidden="true">
-                <path d="M5 3h14v6.5h-7zM5 9.5h7l7 6.5H12v6.5L5 16z" />
-            </svg>
-        );
-
-
         const HOVERABLE = 'a, button, input, textarea, .group, .cursor-pointer';
 
         const CustomCursor = () => {
@@ -193,7 +173,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
                 // Browser UI (mobile address bar) should match the page.
                 const meta = document.querySelector('meta[name="theme-color"]');
-                if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0B0C' : '#F3F3F5');
+                if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--ground').trim());
             }, [choice, resolved]);
 
             const select = (next) => {
@@ -236,7 +216,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     aria-pressed={active}
                                     title={label}
                                     className={`flex items-center justify-center w-7 h-7 rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active
-                                        ? 'bg-surface text-ink shadow-sm'
+                                        ? 'bg-surface text-ink [box-shadow:var(--shadow-control)]'
                                         : 'text-muted hover:text-ink'
                                         }`}
                                 >
@@ -563,9 +543,9 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
         const ChapterMark = ({ n, title, className = '' }) => (
             <Rise className={className}>
                 <div className="flex items-center gap-4">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink shrink-0">
-                        <span className="grid place-items-center min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style={{ background: 'var(--tone, var(--inverse))', color: 'var(--tone-on, var(--on-inverse))' }}>{n}</span>
-                        {title}
+                    <span className="inline-flex items-center gap-2 rounded-full bg-surface ring-1 ring-rule pl-1.5 pr-4 py-1.5 text-[13px] font-semibold text-ink min-w-0 max-w-full">
+                        <span className="grid place-items-center shrink-0 min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-mono" style={{ background: 'var(--tone-solid, var(--inverse))', color: 'var(--tone-on, var(--on-inverse))' }}>{n}</span>
+                        <span className="min-w-0">{title}</span>
                     </span>
                     <span aria-hidden="true" className="flex-1 h-px bg-rule"></span>
                 </div>
@@ -1321,7 +1301,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
                         {/* Hero Image */}
                         <Reveal delay={200}>
-                            <div className="rounded-[32px] overflow-hidden mb-16 md:mb-20 bg-sunk shadow-[var(--shadow-media)]">
+                            <div className="media-frame rounded-[32px] overflow-hidden mb-16 md:mb-20 bg-sunk shadow-[var(--shadow-media)]">
                                 <img src={project.image} alt={project.title} className="w-full h-auto" />
                             </div>
                         </Reveal>
@@ -1365,10 +1345,10 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                                     key={surface.id}
                                                     onClick={() => setActiveTab(index)}
                                                     className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${activeTab === index
-                                                        ? 'shadow-sm'
+                                                        ? '[box-shadow:var(--shadow-control)]'
                                                         : 'text-muted hover:text-ink'
                                                         }`}
-                                                    style={activeTab === index ? { background: 'var(--tone)', color: 'var(--tone-on)' } : undefined}
+                                                    style={activeTab === index ? { background: 'var(--tone-solid)', color: 'var(--tone-on)' } : undefined}
                                                 >
                                                     {surface.label}
                                                 </button>
@@ -1425,7 +1405,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         onClick={onNext}
                         className="w-full text-left p-10 md:p-16 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"
                     >
-                        <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-on-inverse transition-colors">Next Project</span>
+                        <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-ink transition-colors">Next Project</span>
                         <div className="flex items-center justify-between">
                             <span className="block text-4xl md:text-6xl font-bold tracking-tighter">View Next Case</span>
                             <ArrowRight size={32} className="transform group-hover:translate-x-4 transition-transform" />
@@ -1805,7 +1785,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         </div>
                     </div>
 
-                    <div className="flex items-center justify-between gap-6 pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 pt-4">
                         <div className="flex items-center gap-3">
                             <button
                                 type="button"
@@ -1836,7 +1816,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     onClick={() => setI(n)}
                                     aria-label={`Go to ${n + 1} of ${count}`}
                                     aria-current={n === i}
-                                    className={`h-[3px] w-7 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring ${n === i ? 'bg-ink' : 'bg-rule hover:bg-faint'}`}
+                                    className={`h-7 w-7 py-[12.5px] bg-clip-content transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring ${n === i ? 'bg-ink' : 'bg-rule hover:bg-faint'}`}
                                 />
                             ))}
                         </div>
@@ -2010,7 +1990,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         aria-hidden="true"
                         className={`absolute inset-0 flex items-center justify-center transition-opacity duration-300 ${playing ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
                     >
-                        <span className="flex items-center gap-3 glass px-5 py-3 text-[10px] font-mono uppercase tracking-[0.24em] text-ink shadow-sm">
+                        <span className="flex items-center gap-3 glass px-5 py-3 text-[10px] font-mono uppercase tracking-[0.24em] text-ink [box-shadow:var(--shadow-control)]">
                             <PlayGlyph />
                             {canHover ? 'Hover or click to play' : 'Tap to play'}
                         </span>
@@ -2155,7 +2135,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         aria-valuenow={rounded}
                         aria-valuetext={`${rounded}% original, ${100 - rounded}% redesigned`}
                         onKeyDown={nudge}
-                        className="absolute top-1/2 w-11 h-11 -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface border border-rule shadow-sm flex items-center justify-center text-ink cursor-ew-resize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
+                        className="absolute top-1/2 w-11 h-11 -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface border border-rule [box-shadow:var(--shadow-control)] flex items-center justify-center text-ink cursor-ew-resize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                         style={{ left: `${pos}%` }}
                     >
                         <CompareGlyph />
@@ -2350,7 +2330,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                 event.preventDefault();
                                 if (!active) onSwitch(value);
                             }}
-                            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'}`}
+                            className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring ${active ? 'bg-surface text-ink [box-shadow:var(--shadow-control)]' : 'text-muted hover:text-ink'}`}
                         >
                             {label}
                         </a>
@@ -3392,7 +3372,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         onClick={onNext}
                         className="w-full text-left p-12 md:p-20 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"
                     >
-                        <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-on-inverse transition-colors">Next Project</span>
+                        <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-ink transition-colors">Next Project</span>
                         <div className="flex items-center justify-between">
                             <span className="block text-4xl md:text-6xl font-bold tracking-tighter">View Next Case</span>
                             <ArrowRight size={32} className="transform group-hover:translate-x-4 transition-transform" />
@@ -4623,7 +4603,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     onClick={onNext}
                     className="w-full text-left p-12 md:p-20 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"
                 >
-                    <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-on-inverse transition-colors">Next Project</span>
+                    <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-ink transition-colors">Next Project</span>
                     <div className="flex items-center justify-between">
                         <span className="block text-4xl md:text-6xl font-bold tracking-tighter">View Next Case</span>
                         <ArrowRight size={32} className="transform group-hover:translate-x-4 transition-transform" />
@@ -6072,7 +6052,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         onClick={onNext}
                         className="w-full text-left p-12 md:p-20 bg-panel text-ink group hover:bg-panel-hover transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-focusring"
                     >
-                        <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-on-inverse transition-colors">Next Project</span>
+                        <span className="font-mono text-xs text-muted uppercase tracking-widest mb-4 block group-hover:text-ink transition-colors">Next Project</span>
                         <div className="flex items-center justify-between">
                             <span className="block text-4xl md:text-6xl font-bold tracking-tighter">View Next Case</span>
                             <ArrowRight size={32} className="transform group-hover:translate-x-4 transition-transform" />
@@ -6385,8 +6365,169 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             );
         };
 
+        const CopyGlyph = (p) => <LineIcon size={13} {...p}><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8" /></LineIcon>;
+        const ArrowUpGlyph = (p) => <LineIcon size={14} {...p}><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></LineIcon>;
+
+        // CONTACT STUDIO
+        // A letter waiting to be written. When the card scrolls into view the
+        // letter slides up out of its envelope once; after that it only moves
+        // on hover. Everything here is decoration on top of one instruction:
+        // send an email.
+        const ContactStudio = ({ socials }) => {
+            const [artRef, opened] = useInView(0.35);
+            const [copied, setCopied] = useState(false);
+            const copyTimer = useRef(null);
+            useEffect(() => () => clearTimeout(copyTimer.current), []);
+
+            const copyEmail = async () => {
+                try {
+                    await navigator.clipboard.writeText(CONTACT_EMAIL);
+                    setCopied(true);
+                    clearTimeout(copyTimer.current);
+                    copyTimer.current = setTimeout(() => setCopied(false), 2400);
+                } catch (e) {
+                    setCopied(false);
+                }
+            };
+
+            return (
+                <>
+                    <div className={`contact-studio ${opened ? 'is-open' : ''}`}>
+                        <p className="contact-eyebrow"><Sparkle size={17} /> Your next chapter</p>
+
+                        <div className="contact-composition">
+                            <div className="contact-copy">
+                                <h2 className="contact-headline">
+                                    <span>Got an idea?</span>
+                                    <span>Let’s say</span>
+                                    <span className="contact-hello">
+                                        hello.
+                                        <svg viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true">
+                                            <path className="contact-hello-line" d="M3 8C40 3 90 2 197 6" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" pathLength="1" />
+                                        </svg>
+                                    </span>
+                                </h2>
+                                <p className="contact-description">
+                                    Open to product design roles, frontend work, and selected startup projects. Send a message and I’ll reply.
+                                </p>
+                                <div className="contact-actions">
+                                    <a href={`mailto:${CONTACT_EMAIL}`} className="contact-send">
+                                        <EnvelopeGlyph /> Send an email <ArrowUpRight size={16} />
+                                    </a>
+                                    <div className="contact-email-line">
+                                        <a href={`mailto:${CONTACT_EMAIL}`} className="contact-email">{CONTACT_EMAIL}</a>
+                                        <button type="button" className="contact-copy-btn" onClick={copyEmail}>
+                                            <CopyGlyph /> {copied ? 'Copied' : 'Copy'}
+                                        </button>
+                                    </div>
+                                    <p className="contact-copy-status" aria-live="polite">{copied ? 'Email address copied.' : ''}</p>
+                                </div>
+                            </div>
+
+                            <div ref={artRef} className="contact-art" aria-hidden="true">
+                                <svg className="contact-envelope-back" viewBox="0 0 420 360">
+                                    <path d="M24 168L210 52L396 168Z" fill="var(--envelope-fold)" stroke="var(--envelope-edge)" strokeLinejoin="round" />
+                                    <rect x="24" y="160" width="372" height="190" rx="18" fill="var(--envelope-back)" stroke="var(--envelope-edge)" />
+                                </svg>
+                                <div className="contact-letter">
+                                    <div className="contact-letter-top">
+                                        <span>TO: PRAISE A.<br />LAGOS, NG</span>
+                                        <span className="contact-stamp"><img src="/assets/about/story-closing-portrait-sm.jpg" alt="" loading="lazy" decoding="async" /></span>
+                                    </div>
+                                    <p className="contact-letter-greeting">Hi Praise,</p>
+                                    <p className="contact-letter-message">
+                                        <span>I have an idea</span>
+                                        <span>and I’d love your help…</span>
+                                    </p>
+                                    <div className="contact-letter-lines"></div>
+                                </div>
+                                <svg className="contact-envelope-front" viewBox="0 0 420 360">
+                                    <path d="M24 176L210 276L396 176V332Q396 350 378 350H42Q24 350 24 332Z" fill="var(--envelope-front)" stroke="var(--envelope-edge)" strokeLinejoin="round" />
+                                    <path d="M28 346L168 246M392 346L252 246" fill="none" stroke="var(--envelope-edge)" />
+                                </svg>
+                                <div className="contact-seal">PA<span>With care</span></div>
+                            </div>
+                        </div>
+
+                        <div className="contact-social-bar">
+                            <div className="contact-chat">
+                                <span>Prefer a quick chat?</span>
+                                <a href="https://wa.me/2347089552811" target="_blank" rel="noopener noreferrer" className="contact-whatsapp">
+                                    <span></span> WhatsApp · +234 708 955 2811 <ArrowUpRight size={12} />
+                                </a>
+                            </div>
+                            <div className="contact-socials">
+                                {socials.map(({ href, label, Icon, bg }) => (
+                                    <a key={label} href={href} target="_blank" rel="noopener noreferrer" className="contact-social">
+                                        <span className="contact-social-icon" style={{ background: bg }}><Icon size={14} /></span>
+                                        {label}
+                                    </a>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="contact-colophon">
+                        <span>© 2025 Praise Akinde. Designed and built by hand.</span>
+                        <button
+                            type="button"
+                            className="contact-back-top"
+                            onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })}
+                        >
+                            Back to top <ArrowUpGlyph />
+                        </button>
+                    </div>
+                </>
+            );
+        };
+
+        const WORK_CATEGORIES = [
+            { id: 'apps', label: 'Web/Mobile App' },
+            { id: 'websites', label: 'Websites' }
+        ];
+
+        const WorkCategoryTabs = ({ selected, onSelect }) => {
+            const tabsRef = useRef([]);
+
+            const onKeyDown = (event, index) => {
+                let next;
+                if (event.key === 'ArrowRight') next = (index + 1) % WORK_CATEGORIES.length;
+                else if (event.key === 'ArrowLeft') next = (index - 1 + WORK_CATEGORIES.length) % WORK_CATEGORIES.length;
+                else if (event.key === 'Home') next = 0;
+                else if (event.key === 'End') next = WORK_CATEGORIES.length - 1;
+                else return;
+
+                event.preventDefault();
+                onSelect(WORK_CATEGORIES[next].id);
+                tabsRef.current[next]?.focus();
+            };
+
+            return (
+                <div className="work-tabs self-start lg:self-auto" role="tablist" aria-label="Work category">
+                    {WORK_CATEGORIES.map(({ id, label }, index) => (
+                        <button
+                            key={id}
+                            ref={(node) => { tabsRef.current[index] = node; }}
+                            type="button"
+                            role="tab"
+                            id={`work-tab-${id}`}
+                            aria-controls={`work-panel-${id}`}
+                            aria-selected={selected === id}
+                            tabIndex={selected === id ? 0 : -1}
+                            className="work-tab"
+                            onClick={() => onSelect(id)}
+                            onKeyDown={(event) => onKeyDown(event, index)}
+                        >
+                            {label}
+                        </button>
+                    ))}
+                </div>
+            );
+        };
+
         const Portfolio = () => {
             const [devOpen, setDevOpen] = useState(null);
+            const [workCategory, setWorkCategory] = useState(() => window.location.hash === '#builds' ? 'websites' : 'apps');
             const theme = useTheme();
             const [activeSection, setActiveSection] = useState('home');
             const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -6467,7 +6608,13 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                 const first = isFirstRender.current;
 
                 const run = () => {
-                    if (first) {
+                    if (route.name === 'home' && window.location.hash === '#builds') {
+                        // Existing links to Builds now open Websites in Selected Work.
+                        setWorkCategory('websites');
+                        window.__scroll.cancel();
+                        setActiveSection('work');
+                        document.getElementById('work')?.scrollIntoView();
+                    } else if (first) {
                         // Reload: the head engine already has the saved offset
                         // and is mid-retry. Asserting a position here would
                         // fight it.
@@ -6496,6 +6643,30 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                 const frame = requestAnimationFrame(() => requestAnimationFrame(run));
                 return () => cancelAnimationFrame(frame);
             }, [route]);
+
+            useEffect(() => {
+                if (route.name !== 'home') return;
+                let frame;
+                const onHashChange = () => {
+                    if (window.location.hash !== '#builds') return;
+                    setWorkCategory('websites');
+                    setActiveSection('work');
+                    window.__scroll.cancel();
+                    frame = requestAnimationFrame(() => document.getElementById('work')?.scrollIntoView());
+                };
+                window.addEventListener('hashchange', onHashChange);
+                return () => {
+                    window.removeEventListener('hashchange', onHashChange);
+                    cancelAnimationFrame(frame);
+                };
+            }, [route.name]);
+
+            const selectWorkCategory = (category) => {
+                setWorkCategory(category);
+                if (window.location.hash === '#builds') {
+                    window.history.replaceState(window.history.state, '', `${window.location.pathname}#work`);
+                }
+            };
 
             // Expanded Data
             const projects = [
@@ -6805,7 +6976,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             const currentProjectData = projects.find(p => p.id === currentView);
 
             const onWorkRoute = route.name === 'work';
-            const navItems = ['Work', 'Builds', 'Resume', 'About', 'Writing', 'Contact'];
+            const navItems = ['Work', 'Resume', 'About', 'Writing', 'Contact'];
             const isNavActive = (key) => {
                 const isCurrentPage = (key === 'about' || key === 'resume') && route.name === key;
                 return isCurrentPage || (activeSection === key && route.name === 'home');
@@ -6904,7 +7075,11 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     )}
 
                     {/* MOBILE MENU: a sheet of rounded rows under the pill. */}
-                    <div className={`fixed inset-0 z-40 glass-ground pt-24 px-4 md:hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-6 opacity-0 pointer-events-none'}`}>
+                    <div
+                        inert={!mobileMenuOpen ? '' : undefined}
+                        aria-hidden={!mobileMenuOpen}
+                        className={`fixed inset-0 z-40 glass-ground pt-24 px-4 md:hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${mobileMenuOpen ? 'translate-y-0 opacity-100' : '-translate-y-6 opacity-0 pointer-events-none'}`}
+                    >
                         <nav className="card p-2 flex flex-col" aria-label="Main">
                             {navItems.map((item) => (
                                 <a
@@ -6954,33 +7129,22 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     <div className="max-w-6xl mx-auto px-5 md:px-8">
                                         <Reveal>
                                             <div className="max-w-[920px]">
-                                                <p className="inline-flex items-center gap-2.5 mb-10 text-[15px] font-medium text-body-strong">
-                                                    <CheckCircle size={30} className="text-[color:var(--accent)] shrink-0" />
-                                                    Available for product design and frontend roles
-                                                </p>
-
-                                                <h1 className="text-[44px] leading-[1.04] sm:text-6xl md:text-7xl lg:text-[88px] font-bold tracking-[-0.035em] text-ink">
-                                                    Great products feel simple, useful, <span className="text-faint">and quietly intelligent.</span>
+                                                <h1 className="hero-in text-[44px] leading-[1.04] sm:text-6xl md:text-7xl lg:text-[88px] font-bold tracking-[-0.035em] text-ink">
+                                                    I design things <span className="text-faint">and make them work.</span>
                                                 </h1>
 
-                                                <p className="mt-8 text-2xl md:text-[34px] leading-[1.28] font-semibold tracking-[-0.02em] text-faint max-w-[820px]">
-                                                    I’m <span className="text-ink">Praise Akinde</span>, a Product Designer{' '}
+                                                <p className="hero-in mt-8 text-2xl md:text-[34px] leading-[1.28] font-semibold tracking-[-0.02em] text-faint max-w-[820px]" style={{ '--d': '90ms' }}>
+                                                    I'm <span className="text-ink">Praise Akinde</span>, a product designer{' '}
                                                     <span className="inline-tile" style={{ background: '#FF8A1F' }} aria-hidden="true"><PenNib /></span>{' '}
-                                                    and AI-Native Frontend Developer{' '}
-                                                    <span className="inline-tile" style={{ background: '#2F7BFF' }} aria-hidden="true"><CodeGlyph /></span>.
-                                                    {' '}I turn complex startup ideas{' '}
+                                                    and design engineer{' '}
+                                                    <span className="inline-tile" style={{ background: '#2F7BFF' }} aria-hidden="true"><CodeGlyph /></span>{' '}
+                                                    turning business challenges{' '}
                                                     <span className="inline-tile" style={{ background: '#7B4DFF' }} aria-hidden="true"><Lightning /></span>{' '}
-                                                    into clear, premium digital experiences{' '}
+                                                    into intuitive and functional digital experiences{' '}
                                                     <span className="inline-tile" style={{ background: '#0FA968' }} aria-hidden="true"><Sparkle /></span>.
                                                 </p>
 
-                                                <ul className="mt-8 flex flex-wrap gap-2" aria-label="Disciplines">
-                                                    {['UX strategy', 'Visual design', 'AI workflows', 'Frontend'].map((d) => (
-                                                        <li key={d} className="chip">{d}</li>
-                                                    ))}
-                                                </ul>
-
-                                                <div className="mt-10 flex flex-wrap items-center gap-3">
+                                                <div className="hero-in mt-10 flex flex-wrap items-center gap-3" style={{ '--d': '180ms' }}>
                                                     <button onClick={() => handleNavClick('work')} className="pill-btn pill-btn-solid">
                                                         View selected work <ArrowRight size={16} />
                                                     </button>
@@ -6995,7 +7159,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                             figure here is stated and sourced inside a
                                             case study. Big figure, quiet label beside it. */}
                                         <Reveal delay={120}>
-                                            <div className="mt-20 md:mt-28 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+                                            <div className="hero-proof hero-in mt-20 md:mt-28 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10" style={{ '--d': '260ms' }}>
                                                 {[
                                                     { val: '$100K+', label: 'Processed through a live fintech beta', href: '/work/ewave' },
                                                     { val: '200+', label: 'Users on that beta, 85% returning', href: '/work/ewave' },
@@ -7019,123 +7183,116 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     </div>
                                 </section>
 
-                                {/* WORK — folder cards.
-                                    Each project gets its own colour. The shot sits
-                                    in the card like a sheet tucked into a folder,
-                                    and the outcome is written in the margin. */}
+                                {/* One work section, with apps and websites in separate views. */}
                                 <section id="work" className="py-16 md:py-24 scroll-mt-24">
                                     <div className="max-w-6xl mx-auto px-5 md:px-8">
                                         <Reveal>
-                                            <div className="mb-10 md:mb-14">
-                                                                                                <h2 className="text-4xl md:text-6xl font-semibold tracking-[-0.035em] text-ink">Selected Work</h2>
+                                            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 mb-10 md:mb-14">
+                                                <h2 className="text-4xl md:text-6xl font-semibold tracking-[-0.035em] text-ink">Selected Work</h2>
+                                                <WorkCategoryTabs selected={workCategory} onSelect={selectWorkCategory} />
                                             </div>
                                         </Reveal>
 
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
-                                            {projects.map((project, index) => (
-                                                <Reveal key={project.id} delay={(index % 2) * 100} className="h-full">
-                                                    <a
-                                                        href={projectHref(project.id)}
-                                                        onClick={(event) => handleProjectClick(project.id, event)}
-                                                        {...(isExternalProject(project.id) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                                                        aria-label={`${project.title}: ${project.desc}${project.hostedOn ? `. Case study on ${project.hostedOn}, opens in a new tab` : ''}`}
-                                                        className={`tone-${project.id} group card tone-card block h-full p-4 md:p-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring`}
-                                                    >
-                                                        <div className="flex items-start justify-between gap-4 px-2 pt-1 mb-4 min-h-[44px]">
-                                                            <span className="text-sm text-muted whitespace-nowrap">{project.year} · {project.client}</span>
-                                                            {project.outcome && (
-                                                                <span className="hand text-[19px] md:text-xl leading-[1.1] text-right" style={{ color: 'var(--tone-ink)' }}>
-                                                                    {project.outcome}
-                                                                    <svg aria-hidden="true" viewBox="0 0 40 22" className="inline-block w-7 h-4 ml-1 -mb-1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-                                                                        <path d="M2 4c6 12 18 16 32 10" />
-                                                                        <path d="M28 9l6 5-7 3" />
-                                                                    </svg>
-                                                                </span>
-                                                            )}
-                                                        </div>
-
-                                                        <div className="px-3 md:px-8">
-                                                            <div className="aspect-[16/10] overflow-hidden rounded-[18px] bg-sunk shadow-[var(--shadow-media)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-3 group-hover:-rotate-1">
-                                                                <picture>
-                                                                    {project.imageWebp && <source srcSet={project.imageWebp} type="image/webp" />}
-                                                                    <img
-                                                                        src={project.image}
-                                                                        alt={project.title}
-                                                                        loading="lazy"
-                                                                        decoding="async"
-                                                                        className="w-full h-full object-cover"
-                                                                    />
-                                                                </picture>
-                                                            </div>
-                                                        </div>
-
-                                                        <div className="folder relative z-10 -mt-16">
-                                                            <div className="folder-tab" aria-hidden="true">
-                                                                <span className="folder-tab-body"></span>
-                                                                <svg className="folder-tab-slope" viewBox="0 0 44 22" preserveAspectRatio="none">
-                                                                    <path d="M0 0C12 0 15 3 20 9.5C25 16 29 22 44 22H0Z" fill="currentColor" />
-                                                                </svg>
-                                                            </div>
-                                                            <div className="folder-pocket">
-                                                                <div className="flex items-start justify-between gap-4">
-                                                                    <h3 className="text-2xl md:text-[28px] font-semibold tracking-[-0.025em]" style={{ color: 'var(--tone-ink)' }}>
-                                                                        {project.title}
-                                                                    </h3>
-                                                                    <span
-                                                                        className="shrink-0 w-10 h-10 rounded-full grid place-items-center transition-transform duration-300 group-hover:rotate-45"
-                                                                        style={{ background: 'var(--tone)', color: 'var(--tone-on)' }}
-                                                                        aria-hidden="true"
-                                                                    >
-                                                                        <ArrowUpRight size={18} />
-                                                                    </span>
+                                        <div
+                                            role="tabpanel"
+                                            id="work-panel-apps"
+                                            aria-labelledby="work-tab-apps"
+                                            hidden={workCategory !== 'apps'}
+                                            tabIndex={0}
+                                            className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
+                                        >
+                                            {workCategory === 'apps' && (
+                                                <div className="work-panel-in grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
+                                                    {projects.map((project, index) => (
+                                                        <Reveal key={project.id} delay={(index % 2) * 100} className="h-full">
+                                                            <a
+                                                                href={projectHref(project.id)}
+                                                                onClick={(event) => handleProjectClick(project.id, event)}
+                                                                {...(isExternalProject(project.id) ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                                                                aria-label={`${project.title}: ${project.desc}${project.hostedOn ? `. Case study on ${project.hostedOn}, opens in a new tab` : ''}`}
+                                                                className={`tone-${project.id} work-card group card tone-card block h-full p-4 md:p-5 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring`}
+                                                            >
+                                                                <div className="flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-4 px-2 pt-1 mb-4 min-h-[44px]">
+                                                                    <span className="text-sm text-muted sm:whitespace-nowrap">{project.year} · {project.client}</span>
+                                                                    {project.outcome && (
+                                                                        <span className="hand text-[19px] md:text-xl leading-[1.1] text-left sm:text-right" style={{ color: 'var(--tone-ink)' }}>
+                                                                            {project.outcome}
+                                                                            <svg aria-hidden="true" viewBox="0 0 40 22" className="hidden sm:inline-block w-7 h-4 ml-1 -mb-1" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+                                                                                <path d="M2 4c6 12 18 16 32 10" />
+                                                                                <path d="M28 9l6 5-7 3" />
+                                                                            </svg>
+                                                                        </span>
+                                                                    )}
                                                                 </div>
-                                                                <div className="h-px my-4" style={{ background: 'color-mix(in srgb, var(--tone) 28%, transparent)' }}></div>
-                                                                <p className="text-[15px] md:text-base text-body leading-relaxed">{project.desc}</p>
-                                                                {project.hostedOn && (
-                                                                    <p className="mt-2 text-[13px] text-muted">
-                                                                        Case study on {project.hostedOn}. Opens in a new tab.
-                                                                    </p>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </a>
-                                                </Reveal>
-                                            ))}
+
+                                                                <div className="px-3 md:px-8">
+                                                                    <div className="work-preview aspect-[16/10] overflow-hidden rounded-[18px] bg-sunk shadow-[var(--shadow-media)] transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-3 group-hover:-rotate-1">
+                                                                        <picture>
+                                                                            {project.imageWebp && <source srcSet={project.imageWebp} type="image/webp" />}
+                                                                            <img
+                                                                                src={project.image}
+                                                                                alt={project.title}
+                                                                                loading="lazy"
+                                                                                decoding="async"
+                                                                                className="w-full h-full object-cover"
+                                                                            />
+                                                                        </picture>
+                                                                    </div>
+                                                                </div>
+
+                                                                <div className="folder relative z-10 -mt-16">
+                                                                    <div className="folder-tab" aria-hidden="true">
+                                                                        <span className="folder-tab-body"></span>
+                                                                        <svg className="folder-tab-slope" viewBox="0 0 44 22" preserveAspectRatio="none">
+                                                                            <path d="M0 0C12 0 15 3 20 9.5C25 16 29 22 44 22H0Z" fill="currentColor" />
+                                                                        </svg>
+                                                                    </div>
+                                                                    <div className="folder-pocket">
+                                                                        <div className="flex items-start justify-between gap-4">
+                                                                            <h3 className="text-2xl md:text-[28px] font-semibold tracking-[-0.025em]" style={{ color: 'var(--tone-ink)' }}>
+                                                                                {project.title}
+                                                                            </h3>
+                                                                            <span
+                                                                                className="shrink-0 w-10 h-10 rounded-full grid place-items-center transition-transform duration-300 group-hover:rotate-45"
+                                                                                style={{ background: 'var(--tone-solid)', color: 'var(--tone-on)' }}
+                                                                                aria-hidden="true"
+                                                                            >
+                                                                                <ArrowUpRight size={18} />
+                                                                            </span>
+                                                                        </div>
+                                                                        <div className="h-px my-4" style={{ background: 'color-mix(in srgb, var(--tone) 28%, transparent)' }}></div>
+                                                                        <p className="text-[15px] md:text-base text-body leading-relaxed">{project.desc}</p>
+                                                                        {project.hostedOn && (
+                                                                            <p className="mt-2 text-[13px] text-muted">
+                                                                                Case study on {project.hostedOn}. Opens in a new tab.
+                                                                            </p>
+                                                                        )}
+                                                                    </div>
+                                                                </div>
+                                                            </a>
+                                                        </Reveal>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
-                                    </div>
-                                </section>
 
-                                {/* BUILDS — frontend development & AI assisted builds,
-                                    in the page rather than on another site. One
-                                    featured build, then two to a row. */}
-                                <section id="builds" className="py-16 md:py-24 scroll-mt-24">
-                                    <div className="max-w-6xl mx-auto px-5 md:px-8">
-                                        <Reveal>
-                                            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mb-10 md:mb-14">
-                                                <div className="max-w-2xl">
-                                                    <p className="label mb-4">Frontend Development &amp; AI Assisted Builds</p>
-                                                    <h2 className="text-4xl md:text-6xl font-semibold tracking-[-0.035em]">
-                                                        Frontend Development Projects
-                                                    </h2>
-                                                    <p className="mt-5 text-lg text-muted leading-relaxed">
-                                                        Products and interfaces built with frontend development, AI workflows, and rapid prototyping.
-                                                    </p>
+                                        <div
+                                            role="tabpanel"
+                                            id="work-panel-websites"
+                                            aria-labelledby="work-tab-websites"
+                                            hidden={workCategory !== 'websites'}
+                                            tabIndex={0}
+                                            className="focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-focusring"
+                                        >
+                                            {workCategory === 'websites' && (
+                                                <div className="work-panel-in grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+                                                    {DEV_PROJECTS.map((project, i) => (
+                                                        <Reveal key={project.id} delay={i === 0 ? 0 : ((i - 1) % 2) * 100} className={i === 0 ? 'md:col-span-2' : 'h-full'}>
+                                                            <DevProjectCard project={project} featured={i === 0} onOpen={() => setDevOpen(i)} />
+                                                        </Reveal>
+                                                    ))}
                                                 </div>
-                                                <div className="dock self-start md:self-auto shrink-0" aria-label="React · Tailwind · Framer · AI workflows">
-                                                    <span className="dock-icon" style={{ background: '#20232A' }} title="React"><ReactGlyph /></span>
-                                                    <span className="dock-icon" style={{ background: '#0F172A' }} title="Tailwind"><TailwindGlyph /></span>
-                                                    <span className="dock-icon" style={{ background: '#0055FF' }} title="Framer"><FramerGlyph /></span>
-                                                    <span className="dock-icon" style={{ background: 'linear-gradient(135deg,#FF8A1F,#FF3B5C 50%,#7B4DFF)' }} title="AI workflows"><Sparkle size={24} /></span>
-                                                </div>
-                                            </div>
-                                        </Reveal>
-
-                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
-                                            {DEV_PROJECTS.map((project, i) => (
-                                                <Reveal key={project.id} delay={i === 0 ? 0 : ((i - 1) % 2) * 100} className={i === 0 ? 'md:col-span-2' : 'h-full'}>
-                                                    <DevProjectCard project={project} featured={i === 0} onOpen={() => setDevOpen(i)} />
-                                                </Reveal>
-                                            ))}
+                                            )}
                                         </div>
                                     </div>
                                 </section>
@@ -7278,68 +7435,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                                     sit in an app dock. */}
                                 <section id="contact" className="pt-8 pb-10 md:pb-14 scroll-mt-24">
                                     <div className="max-w-6xl mx-auto px-5 md:px-8">
-                                        <div className="card px-6 py-16 md:px-12 md:py-24 text-center relative overflow-hidden">
-                                            <div aria-hidden="true" className="absolute inset-x-0 -top-40 h-80 opacity-60 blur-3xl" style={{ background: 'radial-gradient(ellipse at center, rgba(10,132,255,0.18), transparent 65%)' }}></div>
-                                            <div className="relative max-w-3xl mx-auto">
-                                                <Reveal>
-                                                    <p className="label mb-8">Get in touch</p>
-                                                    <h2 className="text-5xl md:text-7xl font-bold tracking-[-0.04em] leading-[1.0]">
-                                                        Let’s build <span className="text-faint">something great.</span>
-                                                    </h2>
-                                                </Reveal>
-
-                                                <Reveal delay={150}>
-                                                    <div className="mt-12 flex flex-col items-center gap-4">
-                                                        <a href={`mailto:${CONTACT_EMAIL}`} className="pill-btn pill-btn-solid !text-base !px-7 !py-4">
-                                                            <EnvelopeGlyph /> Email Me <ArrowUpRight size={16} />
-                                                        </a>
-                                                        <a
-                                                            href={`mailto:${CONTACT_EMAIL}`}
-                                                            className="font-mono text-sm text-muted hover:text-ink transition-colors"
-                                                        >
-                                                            {CONTACT_EMAIL}
-                                                        </a>
-                                                    </div>
-                                                </Reveal>
-
-                                                <Reveal delay={250}>
-                                                    <p className="mt-12 text-muted text-[15px] leading-relaxed max-w-sm mx-auto">
-                                                        Open to product design roles, frontend work, and selected startup projects. Send a message and I’ll reply.
-                                                    </p>
-
-                                                    <a
-                                                        href="https://wa.me/2347089552811"
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="mt-6 chip hover:!shadow-[0_0_0_1px_var(--rule-strong)] transition-shadow"
-                                                    >
-                                                        <span className="w-2 h-2 rounded-full bg-[#25D366]"></span>
-                                                        WhatsApp · +234 708 955 2811 <ArrowUpRight size={12} />
-                                                    </a>
-
-                                                    <div className="mt-12 flex justify-center">
-                                                        <div className="dock">
-                                                            {socials.map(({ href, label, Icon, bg }) => (
-                                                                <a
-                                                                    key={label}
-                                                                    href={href}
-                                                                    target="_blank"
-                                                                    rel="noopener noreferrer"
-                                                                    aria-label={label}
-                                                                    title={label}
-                                                                    className="dock-icon focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
-                                                                    style={{ background: bg }}
-                                                                >
-                                                                    <Icon size={24} />
-                                                                </a>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                </Reveal>
-                                            </div>
-                                        </div>
-
-                                        <p className="mt-8 text-center text-[13px] text-muted">© 2025 Praise A.</p>
+                                        <ContactStudio socials={socials} />
                                     </div>
                                 </section>
                             </>
