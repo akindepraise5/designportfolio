@@ -4652,11 +4652,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
         const sameRoute = (a, b) => routeToPath(a) === routeToPath(b);
 
-        const SITE_ORIGIN = 'https://praiseakindedesign.vercel.app';
-
-        // Per-page share image. Only pages that have their own cover set
-        // this; everything else falls back to the site cover in index.html.
-        const AUREVIA_OG = SITE_ORIGIN + '/assets/work/aurevia/cs-01-hero.jpg';
+        const SITE_ORIGIN = 'https://praiseakinde.dev';
 
         // Contact.
         //
@@ -4706,13 +4702,11 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     return route.variant === 'full'
                         ? {
                             title: 'Aurevia, full case study - Praise Akinde',
-                            description: 'The reasoning behind each decision: why the dashboard is a list, how an alert becomes a defensible recommendation, and why French came first.',
-                            image: AUREVIA_OG
+                            description: 'The reasoning behind each decision: why the dashboard is a list, how an alert becomes a defensible recommendation, and why French came first.'
                         }
                         : {
                             title: 'Aurevia - Praise Akinde',
-                            description: 'An adviser workspace for French wealth managers. Self-initiated, designed in French and English, from the brand to a bilingual prototype.',
-                            image: AUREVIA_OG
+                            description: 'An adviser workspace for French wealth managers. Self-initiated, designed in French and English, from the brand to a bilingual prototype.'
                         };
                 }
                 if (route.slug === 'mindwell') {
@@ -4756,11 +4750,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             set('meta-tw-description', 'content', meta.description);
             set('meta-canonical', 'href', url);
 
-            // og:image only moves for routes that declare one. Note that a
-            // social crawler never runs this: it reads the static tag in
-            // index.html. This keeps the tag honest for anything that does
-            // execute JavaScript.
-            if (meta.image) set('meta-og-image', 'content', meta.image);
+            // Share images stay on the same brand card declared in index.html,
+            // including after navigating between case studies and the homepage.
         };
 
         // Which mapped section is currently at the top of the viewport.

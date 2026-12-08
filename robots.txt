@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 # Sitemap Location
-Sitemap: https://praiseakindedesign.vercel.app/sitemap.xml
+Sitemap: https://praiseakinde.dev/sitemap.xml
