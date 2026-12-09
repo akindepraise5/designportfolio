@@ -6957,7 +6957,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
                             <div className="pointer-events-auto flex items-center gap-1 rounded-full glass shadow-[var(--shadow-bar)] ring-1 ring-rule p-1.5">
                                 <a
-                                    {...linkProps({ name: 'home' })}
+                                    {...linkProps({ name: 'home' }, { force: true, replace: true })}
                                     aria-label="Praise Akinde, home"
                                     className="flex items-center gap-2.5 rounded-full pr-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                                 >
