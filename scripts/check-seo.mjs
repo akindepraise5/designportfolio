@@ -271,6 +271,7 @@ try {
   await page.waitForFunction(() => window.scrollY > 0);
   await page.locator('header a[aria-label="Praise Akinde, home"]').click();
   await checkRuntime('/');
+  await page.waitForFunction(() => window.scrollY === 0);
   assert.equal(await page.evaluate(() => window.scrollY), 0, 'Home brand link returns a scrolled visitor to the top');
   assert.ok(await page.evaluate(() => window.__seoNavigationSentinel), 'About/Resume retain SPA navigation');
   assert.deepEqual(errors, [], 'No browser JavaScript errors');

@@ -4653,6 +4653,33 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
         const sameRoute = (a, b) => routeToPath(a) === routeToPath(b);
 
+        // Keep the return home quick even from the bottom of a long page.
+        const scrollQuicklyToTop = () => {
+            const startY = window.scrollY;
+            if (!startY || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                window.scrollTo({ top: 0, behavior: 'instant' });
+                return () => {};
+            }
+
+            const startedAt = performance.now();
+            const inputs = ['wheel', 'touchstart', 'pointerdown', 'keydown'];
+            let frame;
+            const cancel = () => {
+                cancelAnimationFrame(frame);
+                inputs.forEach(type => window.removeEventListener(type, cancel));
+            };
+            const tick = (now) => {
+                const progress = Math.min((now - startedAt) / 420, 1);
+                window.scrollTo({ top: startY * Math.pow(1 - progress, 3), behavior: 'instant' });
+                if (progress < 1) frame = requestAnimationFrame(tick);
+                else cancel();
+            };
+
+            inputs.forEach(type => window.addEventListener(type, cancel, { passive: true }));
+            frame = requestAnimationFrame(tick);
+            return cancel;
+        };
+
         // Contact.
         //
         // Paste a Formspree endpoint here and the form does a real POST with a
@@ -6473,6 +6500,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             // Scroll work queued for after the next paint: either a restored
             // position (back/forward) or a mapped section (version switch).
             const pendingScroll = useRef(null);
+            const cancelHomeScroll = useRef(null);
+            const routeScrollFrame = useRef(null);
             const headingRef = useRef(null);
             const isFirstRender = useRef(true);
 
@@ -6485,14 +6514,17 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
             // ResizeObserver handles the rest as Tailwind and the fonts land.
             useEffect(() => {
                 window.__scroll.start();
+                return () => cancelHomeScroll.current?.();
             }, []);
 
             const navigate = (next, options = {}) => {
-                if (sameRoute(next, route) && !options.force) return;
+                const alreadyHere = sameRoute(next, route);
+                if (alreadyHere && !options.force) return;
 
                 // A slow first-load restore must not yank someone who has
                 // already moved on.
                 window.__scroll.cancel();
+                cancelHomeScroll.current?.();
 
                 // Remember where the reader was on the entry being left, so
                 // Back returns them to it rather than to the top.
@@ -6514,13 +6546,22 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                 // when the reader is above the first mapped section, and null
                 // used to fall through both branches of the route effect, so
                 // switching Short/Full from the hero scrolled nowhere at all.
-                pendingScroll.current = options.scroll ?? 0;
-                setRoute(next);
+                if (alreadyHere && options.scroll === 'home-top') {
+                    // Start moving immediately; the existing home view needs no render.
+                    cancelAnimationFrame(routeScrollFrame.current);
+                    isFirstRender.current = false;
+                    cancelHomeScroll.current = scrollQuicklyToTop();
+                    headingRef.current?.focus({ preventScroll: true });
+                } else {
+                    pendingScroll.current = options.scroll ?? 0;
+                    setRoute(next);
+                }
                 if (mobileMenuOpen) setMobileMenuOpen(false);
             };
 
             useEffect(() => {
                 const onPopState = (event) => {
+                    cancelHomeScroll.current?.();
                     const restored = event.state && typeof event.state.scrollY === 'number'
                         ? event.state.scrollY
                         : 0;
@@ -6574,8 +6615,10 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                     isFirstRender.current = false;
                 };
 
-                const frame = requestAnimationFrame(() => requestAnimationFrame(run));
-                return () => cancelAnimationFrame(frame);
+                routeScrollFrame.current = requestAnimationFrame(() => {
+                    routeScrollFrame.current = requestAnimationFrame(run);
+                });
+                return () => cancelAnimationFrame(routeScrollFrame.current);
             }, [route]);
 
             useEffect(() => {
@@ -6957,7 +7000,11 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
                         <header className="fixed top-4 inset-x-0 z-50 flex justify-center px-4 pointer-events-none">
                             <div className="pointer-events-auto flex items-center gap-1 rounded-full glass shadow-[var(--shadow-bar)] ring-1 ring-rule p-1.5">
                                 <a
-                                    {...linkProps({ name: 'home' }, { force: true, replace: true })}
+                                    {...linkProps({ name: 'home' }, {
+                                        force: true,
+                                        replace: true,
+                                        scroll: route.name === 'home' ? 'home-top' : 0
+                                    })}
                                     aria-label="Praise Akinde, home"
                                     className="flex items-center gap-2.5 rounded-full pr-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focusring"
                                 >
